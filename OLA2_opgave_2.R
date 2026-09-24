@@ -1243,23 +1243,3 @@ prediction_dst_2026K3 <- predict(
 print(prediction_di_2026K3)
 print(prediction_dst_2026K3)
 
-
-# 95 % prediction interval for DI-modellen
-predict(
-  model_di_22,
-  newdata = data.frame(
-    di_fti = di_fti_2026K3
-  ),
-  interval = "prediction",
-  level = 0.95
-)
-
-# 95 % prediction interval for DST-modellen
-predict(
-  model_dst_22,
-  newdata = data.frame(
-    dst_fti = dst_fti_2026K3
-  ),
-  interval = "prediction",
-  level = 0.95
-)
