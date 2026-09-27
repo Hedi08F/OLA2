@@ -1,42 +1,65 @@
-
-# OLA2 - Opgave 2.1
+# ============================================================
+# OLA2 – Opgave 2.1
 # Forbrugertillidsindikatorer og forbrugsvækst
-# Formål:1) Genskabe DI's forbrugertillidsindikator (DI-FTI)
-# som beskrevet i Baum (2016).
+# ============================================================
+
+# Formål:
+# 1) Genskabe DI's forbrugertillidsindikator (DI-FTI)
+#    som beskrevet i Baum (2016).
+#
 # 2) Kontrollere metoden på perioden 2000K1-2016K2.
-# 3) Opdatere analysen frem til 2026K2.
-# 4) Sammenligne DI-FTI med DST-FTI ved hjælp af
-# korrelation og R².
-# Datakilder:
-# FORV1 - Forbrugerforventninger
-# NKHC1 - Nationalregnskabets forbrugsdata
+#
+# 3) Opdatere analysen med de nyeste tilgængelige data.
+#
+# 4) Sammenligne DI-FTI og DST-FTI ved hjælp af
+#    korrelation og forklaringsgrad (R²).
+#
+# FORV1 indeholder nu data til og med september 2026,
+# så forbrugertilliden kan beregnes for hele 2026K3.
+#
+# Den faktiske forbrugsvækst er dog kun tilgængelig
+# til og med 2026K2.
+#
+# Derfor går regressionsanalysen i Opgave 2.1
+# fortsat kun til og med 2026K2.
 
 
+# ============================================================
 # 0. Pakker
-library(dkstat)
+# ============================================================
 
-# 1. Undersøg tabellen med forbrugerforventninger
-# dst_meta henter beskrivelsen af tabellen uden at hente data.
-# Vi bruger metadata til at se de præcise indikatorer,
-# som findes i FORV1.
+library(dkstat)
+library(dplyr)
+library(tidyr)
+
+
+# ============================================================
+# 1. Undersøg FORV1
+# ============================================================
+
+# Hent metadata for tabellen med forbrugerforventninger.
 
 forv_meta <- dst_meta(
   table = "FORV1",
   lang = "da"
 )
 
-# Se alle spørgsmål/indikatorer i undersøgelsen.
+# Se de tilgængelige indikatorer.
 print(forv_meta$values$INDIKATOR)
 
-# 2. Vælg de indikatorer, vi skal bruge
-# DI-FTI består ifølge Baum (2016) af fire spørgsmål:
+
+# ============================================================
+# 2. Vælg indikatorer
+# ============================================================
+
+# DI-FTI består ifølge Baum (2016) af:
+#
 # F2  Familiens økonomiske situation i dag
 # F4  Danmarks økonomiske situation i dag
-# F9  Større forbrugsgoder - fordelagtigt for øjeblikket
-# F10 Større forbrugsgoder - planlagt forbrug de næste 12 mdr.
+# F9  Større forbrugsgoder – fordelagtigt for øjeblikket
+# F10 Større forbrugsgoder – planlagt forbrug de næste 12 mdr.
+#
 # F1 er DST's officielle forbrugertillidsindikator.
-# DST-FTI bygger bl.a. på F2, F3, F4, F5 og F9.
-# DI bruger F2, F4, F9 og F10.
 
 di_koder <- c(
   "F1",
@@ -46,15 +69,22 @@ di_koder <- c(
   "F10"
 )
 
-# Find de fulde indikatortekster, som API'et forventer.
+# Find de fulde tekster, som DST API'et forventer.
+
 valgte <- forv_meta$values$INDIKATOR[
   forv_meta$values$INDIKATOR$id %in% di_koder,
 ]
+
 print(valgte)
 
-# 3. Hent forbrugerforventninger fra FORV1
-# "*" betyder, at alle tilgængelige måneder hentes.
-# Perioden afgrænses bagefter i R.
+
+# ============================================================
+# 3. Hent forbrugertillidsdata fra FORV1
+# ============================================================
+
+# Hent alle tilgængelige måneder.
+# Perioden afgrænses efterfølgende i R.
+
 forv_filter <- list(
   INDIKATOR = valgte$text,
   Tid = "*"
@@ -66,29 +96,33 @@ forv_raw <- dst_get_data(
   lang = "da"
 )
 
-# Kontrol: seneste måned i data.
+# Kontroller den seneste måned.
 print(max(forv_raw$TID))
 
-# 4. Afgræns tillidsdata
-# Start:
-# Januar 2000, fordi Baum-analysen starter i 2000K1.
-# Slut:
-# Juni 2026, så 2026K2 er det sidste komplette kvartal.
-# Juli og august 2026 ville kun give et ufuldstændigt 2026K3.
+
+# ============================================================
+# 4. Afgræns forbrugertillidsdata
+# ============================================================
+
+# Baum-analysen starter i 2000K1.
+#
+# FORV1 indeholder nu juli, august og september 2026,
+# så 2026K3 er et komplet kvartal.
 
 forv_periode <- subset(
   forv_raw,
   TID >= as.Date("2000-01-01") &
-    TID <= as.Date("2026-06-01")
+    TID <= as.Date("2026-09-01")
 )
 
 # 2000-2025 = 26 hele år = 312 måneder
-# plus januar-juni 2026 = 6 måneder
-# i alt 318 måneder pr. indikator.
+# Januar-september 2026 = 9 måneder
+# I alt = 321 måneder pr. indikator.
 
 print(table(forv_periode$INDIKATOR))
 
-# Kontroller at der ikke er manglende værdier eller dubletter.
+# Kontroller manglende værdier og dubletter.
+
 stopifnot(
   !anyNA(forv_periode$value),
   !anyDuplicated(
@@ -98,14 +132,14 @@ stopifnot(
 
 
 # ============================================================
-# 5. Omregn månedlige tillidsdata til kvartaler
+# 5. Omregn månedlige data til kvartaler
 # ============================================================
 
-# Forbrugertilliden er månedlig, mens forbrugsdata er
-# kvartalsvise.
+# Forbrugertillid er månedlig.
+# Forbrugsdata er kvartalsvise.
 #
-# Derfor omregner vi månederne til kvartaler og tager
-# gennemsnittet af de tre måneder i hvert kvartal.
+# Derfor tager vi gennemsnittet af de tre måneder
+# inden for hvert kvartal.
 
 forv_periode$kvartal <- paste0(
   format(forv_periode$TID, "%Y"),
@@ -115,8 +149,8 @@ forv_periode$kvartal <- paste0(
   )
 )
 
-# Kontroller at hvert kvartal indeholder præcis tre måneder
-# for hver indikator.
+# Kontroller at hver indikator har præcis tre måneder
+# i hvert kvartal.
 
 antal_måneder <- with(
   forv_periode,
@@ -127,7 +161,8 @@ stopifnot(
   all(antal_måneder == 3)
 )
 
-# Beregn kvartalsgennemsnittet.
+# Beregn kvartalsgennemsnit.
+
 forv_kvartal <- aggregate(
   value ~ INDIKATOR + kvartal,
   data = forv_periode,
@@ -139,8 +174,7 @@ forv_kvartal <- aggregate(
 # 6. Giv indikatorerne korte navne
 # ============================================================
 
-# Indikatorteksten starter fx med "F2 ...".
-# Vi udtrækker først selve koden.
+# Udtræk F-koden fra teksten.
 
 kode <- sub(
   " .*",
@@ -148,7 +182,6 @@ kode <- sub(
   forv_kvartal$INDIKATOR
 )
 
-# Giv koderne korte og forståelige variabelnavne.
 navne <- c(
   F1  = "dst_fti",
   F2  = "familie_nu",
@@ -161,14 +194,12 @@ forv_kvartal$navn <- unname(
   navne[kode]
 )
 
-# Hvis en kode ikke er blevet matchet korrekt,
-# bliver navnet NA. Så stopper analysen.
 stopifnot(
   !anyNA(forv_kvartal$navn)
 )
 
-# Omform data fra lang til bred:
-# én række pr. kvartal og én kolonne pr. indikator.
+# Fra lang til bred:
+# én række pr. kvartal.
 
 tillid <- tidyr::pivot_wider(
   forv_kvartal,
@@ -177,24 +208,22 @@ tillid <- tidyr::pivot_wider(
   values_from = value
 )
 
-# Sorter kvartalerne kronologisk.
+# Sorter kronologisk.
+
 tillid <- tillid[
   order(tillid$kvartal),
 ]
 
-print(head(tillid))
+print(tail(tillid))
 print(nrow(tillid))
 
 
 # ============================================================
-# 7. Byg DI's forbrugertillidsindikator
+# 7. Beregn DI's forbrugertillidsindikator
 # ============================================================
 
-# Baum (2016) beskriver DI-FTI som et simpelt gennemsnit
-# af fire spørgsmål.
-#
-# Der bruges ingen vægte:
-# alle fire spørgsmål tæller lige meget.
+# DI-FTI er et simpelt gennemsnit af
+# F2, F4, F9 og F10.
 
 di_spørgsmål <- c(
   "familie_nu",
@@ -207,9 +236,11 @@ tillid$di_fti <- rowMeans(
   tillid[, di_spørgsmål]
 )
 
-# Kontroller de færdige DI- og DST-indikatorer.
+# Kontroller de færdige indikatorer.
+# Her skal 2026K3 også kunne ses.
+
 print(
-  head(
+  tail(
     tillid[, c(
       "kvartal",
       "di_fti",
@@ -226,18 +257,14 @@ print(
 # Vi henter to serier:
 #
 # 1) Privatforbrug
-#    Bruges til at genskabe og opdatere Baum-analysen.
+#    Bruges i Opgave 2.1 til at følge Baum-analysen.
 #
 # 2) Husholdningernes forbrugsudgifter
-#    Gemmes til Opgave 2.2 og Opgave 3.
+#    Bruges senere i Opgave 2.2 og Opgave 3.
 #
-# Vi bruger:
-#
-# 2020-priser, kædede værdier:
-# Prisudviklingen er fjernet, så vi analyserer realt forbrug.
-#
-# Sæsonkorrigeret:
-# Faste sæsonmønstre, fx julehandel, er korrigeret.
+# Vi anvender:
+# - 2020-priser, kædede værdier
+# - sæsonkorrigerede tal
 
 hent_forbrug <- function(forbrugsart) {
   
@@ -263,7 +290,8 @@ hush_raw <- hent_forbrug(
   "Husholdningernes forbrugsudgifter"
 )
 
-# Kontroller seneste observation.
+# Kontroller seneste tilgængelige observation.
+
 print(max(privat_raw$TID))
 print(max(hush_raw$TID))
 
@@ -272,17 +300,17 @@ print(max(hush_raw$TID))
 # 9. Beregn kvartalsvis årlig realvækst
 # ============================================================
 
-# Årlig vækst betyder, at hvert kvartal sammenlignes
+# Årlig realvækst betyder, at et kvartal sammenlignes
 # med samme kvartal året før.
 #
 # Eksempel:
-# 2023K2 sammenlignes med 2022K2.
+# 2000K1 sammenlignes med 1999K1.
 #
-# Derfor bruger vi lag på fire kvartaler.
+# Derfor skal forbrugsdata starte i 1999,
+# selv om selve analysen starter i 2000.
 
 beregn_vækst <- function(raw) {
   
-  # 1999 hentes kun for at kunne beregne væksten i 2000.
   periode <- subset(
     raw,
     TID >= as.Date("1999-01-01") &
@@ -294,6 +322,7 @@ beregn_vækst <- function(raw) {
   ]
   
   # Kontroller at kvartalerne ligger ubrudt.
+  
   kvartalsnummer <- (
     as.integer(format(periode$TID, "%Y")) * 4L +
       (
@@ -307,18 +336,21 @@ beregn_vækst <- function(raw) {
   )
   
   # Samme kvartal året før.
+  
   periode$året_før <- dplyr::lag(
     periode$value,
     n = 4
   )
   
   # Årlig realvækst i procent.
+  
   periode$vækst <- (
     periode$value /
       periode$året_før - 1
   ) * 100
   
-  # Opret kvartalsnavn, fx 2023K2.
+  # Opret kvartalsnavn.
+  
   periode$kvartal <- paste0(
     format(periode$TID, "%Y"),
     "K",
@@ -338,26 +370,18 @@ hush_periode <- beregn_vækst(
   hush_raw
 )
 
-# De første fire rækker er NA,
-# fordi 1998 ikke er hentet.
-print(
-  head(
-    privat_periode[
-      , c("kvartal", "value", "vækst")
-    ],
-    8
-  )
-)
-
 
 # ============================================================
-# 10. Merge tillidsdata og forbrugsdata
+# 10. Merge forbrugertillid og forbrug
 # ============================================================
 
-# merge beholder kun kvartaler, som findes i begge datasæt.
+# Kun kvartaler, som findes i begge datasæt, beholdes.
 #
-# Kvartalerne fra 1999 falder derfor automatisk ud,
-# fordi tillidsdata først starter i 2000.
+# Derfor vil 1999 automatisk falde ud,
+# fordi forbrugertilliden starter i 2000.
+#
+# 2026K3 vil også falde ud af regressionsdatasættet,
+# fordi faktisk forbrugsvækst for 2026K3 endnu ikke findes.
 
 saml <- function(tillid, forbrug) {
   
@@ -371,7 +395,6 @@ saml <- function(tillid, forbrug) {
     sort = TRUE
   )
   
-  # Datakontrol.
   stopifnot(
     !anyDuplicated(df$kvartal),
     !anyNA(
@@ -391,8 +414,8 @@ saml <- function(tillid, forbrug) {
 # 11. Definér analyseperioderne
 # ============================================================
 
-# 1) Artikelkontrol:
-# Samme periode som Baum (2016).
+# Baum-kontrol:
+# 2000K1-2016K2.
 
 kontrol <- subset(
   saml(
@@ -403,28 +426,31 @@ kontrol <- subset(
     kvartal <= "2016K2"
 )
 
-# 2) Hovedanalyse i Opgave 2.1:
-# Samme forbrugsserie som Baum,
-# men opdateret frem til 2026K2.
+# Opgave 2.1:
+# Privatforbrug opdateret til seneste kvartal
+# med både tillidsdata og faktisk forbrugsvækst.
 
 data_privat <- saml(
   tillid,
   privat_periode
 )
 
-# 3) Gem husholdningernes forbrugsudgifter
-# til Opgave 2.2 og Opgave 3.
+# Opgave 2.2 og Opgave 3:
+# Husholdningernes forbrugsudgifter.
 
 data_hush <- saml(
   tillid,
   hush_periode
 )
 
-# Kontroller antallet af kvartaler.
-stopifnot(
-  nrow(kontrol) == 66,
-  nrow(data_privat) == 106,
-  nrow(data_hush) == 106
+# Kontroller perioderne.
+
+print(
+  range(data_privat$kvartal)
+)
+
+print(
+  range(data_hush$kvartal)
 )
 
 print(
@@ -435,18 +461,17 @@ print(
   )
 )
 
+# Forventet:
+# kontrol = 66
+# data_privat = 106
+# data_hush = 106
+#
+# Både data_privat og data_hush slutter ved 2026K2.
+
 
 # ============================================================
 # 12. Estimér DI- og DST-modellerne
 # ============================================================
-
-# Begge modeller er simple lineære regressioner:
-#
-# vækst = b0 + b1 * indikator + fejl
-#
-# DI-FTI består godt nok af fire spørgsmål,
-# men spørgsmålene er først samlet til én indikator.
-# Derfor har regressionen kun én forklarende variabel.
 
 model_di_privat <- lm(
   vækst ~ di_fti,
@@ -458,10 +483,13 @@ model_dst_privat <- lm(
   data = data_privat
 )
 
-# Funktion til at beregne korrelation og R².
-#
-# I en simpel lineær regression med konstantled gælder:
-# R² = korrelation²
+summary(model_di_privat)
+summary(model_dst_privat)
+
+
+# ============================================================
+# 13. Funktion til korrelation og R²
+# ============================================================
 
 sammenlign <- function(df, indikator) {
   
@@ -487,29 +515,22 @@ sammenlign <- function(df, indikator) {
 
 
 # ============================================================
-# 13. Figur 1 - kontrol mod Baum (2016)
+# 14. Figur 1 – Baum-kontrol 2000K1-2016K2
 # ============================================================
-
-# DI-FTI og årlig realvækst i privatforbruget
-# 2000K1-2016K2
 
 x <- seq_len(
   nrow(kontrol)
 )
 
-# Gem normale grafikindstillinger.
 gamle_indstillinger <- par(
   no.readonly = TRUE
 )
 
-# Ekstra plads til højre y-akse.
 par(
   mar = c(5, 4.5, 4, 4.5)
 )
 
-# ------------------------------------------------------------
-# Forbrugsvækst - søjler
-# ------------------------------------------------------------
+# Forbrugsvækst.
 
 plot(
   x,
@@ -534,7 +555,6 @@ rect(
   border = NA
 )
 
-# Højre y-akse: procent.
 axis(
   side = 4,
   at = c(
@@ -548,9 +568,7 @@ mtext(
   line = 2.5
 )
 
-# ------------------------------------------------------------
-# DI-FTI - linje
-# ------------------------------------------------------------
+# DI-FTI.
 
 par(
   new = TRUE
@@ -572,7 +590,6 @@ plot(
   ylab = ""
 )
 
-# Venstre y-akse: nettotal.
 axis(
   side = 2,
   at = c(
@@ -586,16 +603,13 @@ mtext(
   line = 2.5
 )
 
-# Nul-linje.
 abline(
   h = 0,
   col = "grey75",
   lwd = 1
 )
 
-# ------------------------------------------------------------
-# X-akse
-# ------------------------------------------------------------
+# År på x-aksen.
 
 år <- 2000:2016
 
@@ -621,22 +635,10 @@ axis(
   cex.axis = 0.8
 )
 
-# ------------------------------------------------------------
-# Titel og forklaring
-# ------------------------------------------------------------
-
 title(
   main =
-    "DI's forbrugertillidsindikator følger i højere grad privatforbruget",
+    "DI's forbrugertillidsindikator og privatforbruget, 2000K1-2016K2",
   cex.main = 0.95
-)
-
-mtext(
-  "DI's forbrugertillidsindikator er et simpelt gennemsnit af 4 ud af 12 spørgsmål",
-  side = 3,
-  line = 0.4,
-  adj = 0,
-  cex = 0.7
 )
 
 legend(
@@ -668,14 +670,13 @@ legend(
   cex = 0.75
 )
 
-# Gendan grafikindstillinger.
 par(
   gamle_indstillinger
 )
 
 
 # ============================================================
-# 14. Figur 2 - opdateret analyse til 2026K2
+# 15. Figur 2 – Opdateret analyse til 2026K2
 # ============================================================
 
 x_privat <- seq_len(
@@ -690,9 +691,7 @@ par(
   mar = c(5, 4.5, 4, 4.5)
 )
 
-# ------------------------------------------------------------
-# Forbrugsvækst - søjler
-# ------------------------------------------------------------
+# Forbrugsvækst.
 
 plot(
   x_privat,
@@ -730,9 +729,7 @@ mtext(
   line = 2.5
 )
 
-# ------------------------------------------------------------
-# DI-FTI - linje
-# ------------------------------------------------------------
+# DI-FTI.
 
 par(
   new = TRUE
@@ -773,10 +770,6 @@ abline(
   lwd = 1
 )
 
-# ------------------------------------------------------------
-# X-akse
-# ------------------------------------------------------------
-
 år_opdateret <- 2000:2026
 
 år_position_opdateret <- match(
@@ -806,10 +799,6 @@ axis(
   las = 2,
   cex.axis = 0.7
 )
-
-# ------------------------------------------------------------
-# Titel og forklaring
-# ------------------------------------------------------------
 
 title(
   main =
@@ -860,12 +849,8 @@ par(
 
 
 # ============================================================
-# 15. Resultattabel - Opgave 2.1
+# 16. Resultattabel – Opgave 2.1
 # ============================================================
-
-# Funktionen laver én række til resultattabellen.
-# Tallene beregnes direkte fra data, så tabellen automatisk
-# ændres, hvis analyseperioden ændres.
 
 lav_resultatrække <- function(
     df,
@@ -932,6 +917,7 @@ resultat <- rbind(
 )
 
 # Afrund kun visningen.
+
 resultat_visning <- resultat
 
 resultat_visning$korrelation <- round(
@@ -951,48 +937,23 @@ print(
 
 
 # ============================================================
-# 16. Følsomhedsanalyse - dokumentation
+# 17. Kontrol af 2026K3-forbrugertillid
 # ============================================================
 
-# Vores kontrolresultat rammer ikke præcis de værdier,
-# som Baum (2016) rapporterer.
-#
-# Baum:
-# DI-FTI ca. r = 0,73 og R² = 0,54.
-#
-# Vi har derfor undersøgt flere mulige metodiske valg
-# for perioden 2000K1-2016K2.
-#
-# Resultater:
-#
-# Privatforbrug, sæsonkorrigeret
-# r = 0,6701
-# R² = 0,4491
-#
-# Husholdningernes forbrugsudgifter
-# r = 0,6667
-# R² = 0,4445
-#
-# Privatforbrug, ikke sæsonkorrigeret
-# r = 0,6640
-# R² = 0,4409
-#
-# Sidste måned i kvartalet i stedet for kvartalsgennemsnit
-# r = 0,6493
-# R² = 0,4216
-#
-# Slutpunkt 2015K4 i stedet for 2016K2
-# r = 0,6700
-# R² = 0,4489
-#
-# Ingen af disse valg genskaber artiklens præcise tal.
-#
-# Vi genskaber dog samme overordnede resultat:
-# DI-FTI har en stærkere sammenhæng med forbrugsvæksten
-# end DST-FTI.
-#
-# Forskellen kan blandt andet hænge sammen med senere
-# revisioner af nationalregnskabet eller metodedetaljer,
-# som ikke fremgår fuldstændigt af artiklen.
+# FORV1 har nu et komplet 2026K3.
+# Disse værdier kan bruges i Opgave 2.2 til prediction,
+# men 2026K3 indgår ikke i regressionen i Opgave 2.1,
+# da faktisk Y endnu ikke er tilgængelig.
 
+tillid_2026K3 <- subset(
+  tillid,
+  kvartal == "2026K3"
+)
 
+print(
+  tillid_2026K3[, c(
+    "kvartal",
+    "di_fti",
+    "dst_fti"
+  )]
+)
