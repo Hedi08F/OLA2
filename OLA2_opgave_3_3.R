@@ -66,3 +66,10 @@ knitr::kable(
   ),
   caption = "Eksempel på beregning af residualer og kvadrerede residualer"
 )
+# Kontrol: manuel RSS sammenlignet med modellens residualer
+c(
+  DI_manuelt = RSS_DI,
+  DI_fra_model = sum(residuals(model_di_22)^2),
+  DST_manuelt = RSS_DST,
+  DST_fra_model = sum(residuals(model_dst_22)^2)
+)

@@ -1,10 +1,3 @@
-
-
-
-
-
-
-
 # ============================================================
 # Opgave 3.4 – Forklaringsgraden
 # ============================================================
@@ -25,3 +18,10 @@ R2_DST
 # Vis resultaterne i procent.
 R2_DI * 100
 R2_DST * 100
+# Kontrol: sammenlign den manuelle beregning med modellens R².
+c(
+  DI_manuelt = R2_DI,
+  DI_fra_model = summary(model_di_22)$r.squared,
+  DST_manuelt = R2_DST,
+  DST_fra_model = summary(model_dst_22)$r.squared
+)
