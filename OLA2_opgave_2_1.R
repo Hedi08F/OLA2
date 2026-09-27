@@ -1,32 +1,21 @@
-# ============================================================
+
 # OLA2 - Opgave 2.1
 # Forbrugertillidsindikatorer og forbrugsvækst
-# ============================================================
-
-# Formål:
-# 1) Genskabe DI's forbrugertillidsindikator (DI-FTI)
-#    som beskrevet i Baum (2016).
+# Formål:1) Genskabe DI's forbrugertillidsindikator (DI-FTI)
+# som beskrevet i Baum (2016).
 # 2) Kontrollere metoden på perioden 2000K1-2016K2.
 # 3) Opdatere analysen frem til 2026K2.
 # 4) Sammenligne DI-FTI med DST-FTI ved hjælp af
-#    korrelation og R².
-#
+# korrelation og R².
 # Datakilder:
 # FORV1 - Forbrugerforventninger
 # NKHC1 - Nationalregnskabets forbrugsdata
 
 
-# ============================================================
 # 0. Pakker
-# ============================================================
-
 library(dkstat)
 
-
-# ============================================================
 # 1. Undersøg tabellen med forbrugerforventninger
-# ============================================================
-
 # dst_meta henter beskrivelsen af tabellen uden at hente data.
 # Vi bruger metadata til at se de præcise indikatorer,
 # som findes i FORV1.
@@ -39,20 +28,13 @@ forv_meta <- dst_meta(
 # Se alle spørgsmål/indikatorer i undersøgelsen.
 print(forv_meta$values$INDIKATOR)
 
-
-# ============================================================
 # 2. Vælg de indikatorer, vi skal bruge
-# ============================================================
-
 # DI-FTI består ifølge Baum (2016) af fire spørgsmål:
-#
 # F2  Familiens økonomiske situation i dag
 # F4  Danmarks økonomiske situation i dag
 # F9  Større forbrugsgoder - fordelagtigt for øjeblikket
 # F10 Større forbrugsgoder - planlagt forbrug de næste 12 mdr.
-#
 # F1 er DST's officielle forbrugertillidsindikator.
-#
 # DST-FTI bygger bl.a. på F2, F3, F4, F5 og F9.
 # DI bruger F2, F4, F9 og F10.
 
@@ -68,17 +50,11 @@ di_koder <- c(
 valgte <- forv_meta$values$INDIKATOR[
   forv_meta$values$INDIKATOR$id %in% di_koder,
 ]
-
 print(valgte)
 
-
-# ============================================================
 # 3. Hent forbrugerforventninger fra FORV1
-# ============================================================
-
 # "*" betyder, at alle tilgængelige måneder hentes.
 # Perioden afgrænses bagefter i R.
-
 forv_filter <- list(
   INDIKATOR = valgte$text,
   Tid = "*"
@@ -93,14 +69,9 @@ forv_raw <- dst_get_data(
 # Kontrol: seneste måned i data.
 print(max(forv_raw$TID))
 
-
-# ============================================================
 # 4. Afgræns tillidsdata
-# ============================================================
-
 # Start:
 # Januar 2000, fordi Baum-analysen starter i 2000K1.
-#
 # Slut:
 # Juni 2026, så 2026K2 er det sidste komplette kvartal.
 # Juli og august 2026 ville kun give et ufuldstændigt 2026K3.
