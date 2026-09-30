@@ -1735,3 +1735,541 @@ ggplot(
       20, 30, 20, 30
     )
   )
+
+
+#EKSTA ANALYSE FORUDSIGELSER AF Q3 OG Q4
+
+
+# ==========================================
+# DST - FORUDSIG Q3 OG Q4 2026
+# ==========================================
+
+DST_prognose <- DST %>%
+  filter(
+    aar >= 2000,
+    aar < 2026 | kvartal <= 2
+  ) %>%
+  arrange(
+    aar,
+    kvartal
+  ) %>%
+  mutate(
+    tid = 1:n()
+  )
+
+
+# Simpel lineær regression
+model_DST_tid <- lm(
+  DST_FTI ~ tid,
+  data = DST_prognose
+)
+
+
+# Se modellen
+summary(model_DST_tid)
+
+
+#NU LAVER VI Q3 OG Q4 FOR DST
+
+sidste_tid_DST <- max(DST_prognose$tid)
+
+
+nye_DST <- data.frame(
+  tid = c(
+    sidste_tid_DST + 1,
+    sidste_tid_DST + 2
+  )
+)
+
+
+DST_estimat <- predict(
+  model_DST_tid,
+  newdata = nye_DST
+)
+
+
+DST_estimat
+
+
+#SAML RESULTATERNE
+DST_2026_estimat <- data.frame(
+  aar = c(2026, 2026),
+  kvartal = c(3, 4),
+  DST_FTI = DST_estimat
+)
+
+
+DST_2026_estimat
+
+
+# ==========================================
+# DI - FORUDSIG Q3 OG Q4 2026
+# ==========================================
+
+DI_prognose <- DI %>%
+  filter(
+    aar >= 2000,
+    aar < 2026 | kvartal <= 2
+  ) %>%
+  arrange(
+    aar,
+    kvartal
+  ) %>%
+  mutate(
+    tid = 1:n()
+  )
+
+
+# Simpel lineær regression
+model_DI_tid <- lm(
+  DI_FTI ~ tid,
+  data = DI_prognose
+)
+
+
+# Se modellen
+summary(model_DI_tid)
+
+
+#FORUDSIG Q3 OG Q4
+
+sidste_tid_DI <- max(DI_prognose$tid)
+
+
+nye_DI <- data.frame(
+  tid = c(
+    sidste_tid_DI + 1,
+    sidste_tid_DI + 2
+  )
+)
+
+
+DI_estimat <- predict(
+  model_DI_tid,
+  newdata = nye_DI
+)
+
+
+DI_estimat
+
+
+#SAML RESULTATERNE
+
+DI_2026_estimat <- data.frame(
+  aar = c(2026, 2026),
+  kvartal = c(3, 4),
+  DI_FTI = DI_estimat
+)
+
+
+DI_2026_estimat
+
+
+# ==========================================
+# MEDICIN - FORUDSIG Q3 OG Q4 2026
+# ==========================================
+
+medicin_prognose <- forbrug_raw2 %>%
+  filter(
+    Formål == "CPG Medicin, lægeudgifter o.l.",
+    aar >= 2000,
+    aar < 2026 | kvartal <= 2
+  ) %>%
+  arrange(
+    aar,
+    kvartal
+  ) %>%
+  mutate(
+    tid = 1:n()
+  )
+
+
+# Simpel lineær regression
+model_medicin_tid <- lm(
+  Værdi ~ tid,
+  data = medicin_prognose
+)
+
+
+summary(model_medicin_tid)
+
+#FORUDSIGELSE
+
+sidste_tid_medicin <- max(medicin_prognose$tid)
+
+
+nye_medicin <- data.frame(
+  tid = c(
+    sidste_tid_medicin + 1,
+    sidste_tid_medicin + 2
+  )
+)
+
+
+medicin_estimat <- predict(
+  model_medicin_tid,
+  newdata = nye_medicin
+)
+
+
+medicin_estimat
+
+
+#SAMEL DATA
+
+medicin_2026_estimat <- data.frame(
+  aar = c(2026, 2026),
+  kvartal = c(3, 4),
+  Værdi = medicin_estimat
+)
+
+
+medicin_2026_estimat
+
+#SAML ALLE 3 PROGNOSER
+
+prognose_Q3_Q4 <- data.frame(
+  aar = c(2026, 2026),
+  kvartal = c(3, 4),
+  
+  DST_estimeret = as.numeric(DST_estimat),
+  DI_estimeret = as.numeric(DI_estimat),
+  Medicin_estimeret = as.numeric(medicin_estimat)
+)
+
+
+prognose_Q3_Q4
+
+
+#DATA TIL GRAF
+
+medicin_graf <- forbrug_raw2 %>%
+  filter(
+    Formål == "CPG Medicin, lægeudgifter o.l.",
+    aar >= 1999,
+    aar < 2026 | kvartal <= 2
+  ) %>%
+  select(
+    aar,
+    kvartal,
+    Værdi
+  ) %>%
+  arrange(
+    aar,
+    kvartal
+  )
+
+#TILFØJ NYE ESTIMATER
+
+
+medicin_graf <- bind_rows(
+  medicin_graf,
+  medicin_2026_estimat
+) %>%
+  arrange(
+    aar,
+    kvartal
+  )
+
+#BEREGN DEN ÅRLIGE REALVÆKST
+
+medicin_graf <- medicin_graf %>%
+  mutate(
+    vaekst =
+      (Værdi / lag(Værdi, 4) - 1) * 100
+  ) %>%
+  filter(
+    aar >= 2000
+  )
+
+
+sum(is.na(medicin_graf$vaekst))
+
+tail(medicin_graf)
+
+
+#SAML DST MED DE NYE PROGNOSER
+
+DST_hele <- DST %>%
+  filter(
+    aar >= 2000,
+    aar < 2026 | kvartal <= 2
+  ) %>%
+  select(
+    aar,
+    kvartal,
+    DST_FTI
+  )
+
+
+DST_hele <- bind_rows(
+  DST_hele,
+  DST_2026_estimat
+) %>%
+  arrange(
+    aar,
+    kvartal
+  )
+
+
+#SAML DI MED DE NYE PROGNOSER
+
+DI_hele <- DI %>%
+  filter(
+    aar >= 2000,
+    aar < 2026 | kvartal <= 2
+  ) %>%
+  select(
+    aar,
+    kvartal,
+    DI_FTI
+  )
+
+
+DI_hele <- bind_rows(
+  DI_hele,
+  DI_2026_estimat
+) %>%
+  arrange(
+    aar,
+    kvartal
+  )
+
+
+#LAV ENDELIG DST GRAF DATASÆT
+
+graf_DST <- medicin_graf %>%
+  left_join(
+    DST_hele,
+    by = c("aar", "kvartal")
+  ) %>%
+  mutate(
+    tid = 1:n()
+  )
+
+
+tail(graf_DST)
+
+sum(is.na(graf_DST$vaekst))
+sum(is.na(graf_DST$DST_FTI))
+
+#SAMME MED DI
+
+graf_DI <- medicin_graf %>%
+  left_join(
+    DI_hele,
+    by = c("aar", "kvartal")
+  ) %>%
+  mutate(
+    tid = 1:n()
+  )
+
+
+tail(graf_DI)
+
+sum(is.na(graf_DI$vaekst))
+sum(is.na(graf_DI$DI_FTI))
+
+
+
+
+ggplot(graf_DST, aes(x = tid)) +
+  
+  geom_col(
+    aes(
+      y = vaekst * 3,
+      fill = "Årlig realvækst i medicin og lægeudgifter"
+    ),
+    width = 0.75
+  ) +
+  
+  geom_line(
+    aes(
+      y = DST_FTI,
+      color = "DST's forbrugertillidsindikator"
+    ),
+    linewidth = 1.1
+  ) +
+  
+  geom_hline(
+    yintercept = 0,
+    color = "grey40",
+    linewidth = 0.5
+  ) +
+  
+  scale_fill_manual(
+    values = c(
+      "Årlig realvækst i medicin og lægeudgifter" = "deepskyblue3"
+    ),
+    name = NULL
+  ) +
+  
+  scale_color_manual(
+    values = c(
+      "DST's forbrugertillidsindikator" = "grey30"
+    ),
+    name = NULL
+  ) +
+  
+  scale_y_continuous(
+    name = "Forbrugertillid (nettotal)",
+    sec.axis = sec_axis(
+      ~ . / 3,
+      name = "Årlig realvækst (%)"
+    )
+  ) +
+  
+  scale_x_continuous(
+    breaks = seq(1, nrow(graf_DST), by = 8),
+    labels = graf_DST$aar[
+      seq(1, nrow(graf_DST), by = 8)
+    ]
+  ) +
+  
+  labs(
+    title = "DST og medicinforbruget udvikler sig forskelligt frem mod udgangen af 2026",
+    subtitle = "Årlig realvækst i medicin og lægeudgifter sammenholdt med DST's forbrugertillid",
+    x = NULL,
+    caption = "Kilde: Danmarks Statistik, NKHC021 og FORV1. Q3-Q4 2026 er modelbaserede estimater."
+  ) +
+  
+  theme_minimal(base_size = 12) +
+  
+  theme(
+    plot.title = element_text(
+      size = 15,
+      face = "bold",
+      hjust = 0.5,
+      margin = margin(b = 8)
+    ),
+    
+    plot.subtitle = element_text(
+      size = 11,
+      hjust = 0.5,
+      margin = margin(b = 25)
+    ),
+    
+    axis.title.y = element_text(
+      size = 10,
+      face = "bold"
+    ),
+    
+    axis.title.y.right = element_text(
+      size = 10,
+      face = "bold"
+    ),
+    
+    panel.grid.minor = element_blank(),
+    
+    legend.position = "bottom",
+    legend.justification = "left",
+    legend.box = "vertical",
+    
+    plot.caption = element_text(
+      size = 9,
+      hjust = 0,
+      margin = margin(t = 15)
+    )
+  )
+
+
+#GRAF DI
+
+ggplot(graf_DI, aes(x = tid)) +
+  
+  geom_col(
+    aes(
+      y = vaekst * 3,
+      fill = "Årlig realvækst i medicin og lægeudgifter"
+    ),
+    width = 0.75
+  ) +
+  
+  geom_line(
+    aes(
+      y = DI_FTI,
+      color = "DI's forbrugertillidsindikator"
+    ),
+    linewidth = 1.1
+  ) +
+  
+  geom_hline(
+    yintercept = 0,
+    color = "grey40",
+    linewidth = 0.5
+  ) +
+  
+  scale_fill_manual(
+    values = c(
+      "Årlig realvækst i medicin og lægeudgifter" = "deepskyblue3"
+    ),
+    name = NULL
+  ) +
+  
+  scale_color_manual(
+    values = c(
+      "DI's forbrugertillidsindikator" = "grey30"
+    ),
+    name = NULL
+  ) +
+  
+  scale_y_continuous(
+    name = "Forbrugertillid (nettotal)",
+    sec.axis = sec_axis(
+      ~ . / 3,
+      name = "Årlig realvækst (%)"
+    )
+  ) +
+  
+  scale_x_continuous(
+    breaks = seq(1, nrow(graf_DI), by = 8),
+    labels = graf_DI$aar[
+      seq(1, nrow(graf_DI), by = 8)
+    ]
+  ) +
+  
+  labs(
+    title = "DI forbliver negativ, mens medicinforbruget ventes at holde niveauet",
+    subtitle = "Årlig realvækst i medicin og lægeudgifter sammenholdt med DI's forbrugertillid",
+    x = NULL,
+    caption = "Kilde: Danmarks Statistik, NKHC021 og DI. Q3-Q4 2026 er modelbaserede estimater."
+  ) +
+  
+  theme_minimal(base_size = 12) +
+  
+  theme(
+    plot.title = element_text(
+      size = 15,
+      face = "bold",
+      hjust = 0.5,
+      margin = margin(b = 8)
+    ),
+    
+    plot.subtitle = element_text(
+      size = 11,
+      hjust = 0.5,
+      margin = margin(b = 25)
+    ),
+    
+    axis.title.y = element_text(
+      size = 10,
+      face = "bold"
+    ),
+    
+    axis.title.y.right = element_text(
+      size = 10,
+      face = "bold"
+    ),
+    
+    panel.grid.minor = element_blank(),
+    
+    legend.position = "bottom",
+    legend.justification = "left",
+    legend.box = "vertical",
+    
+    plot.caption = element_text(
+      size = 9,
+      hjust = 0,
+      margin = margin(t = 15)
+    )
+  )
