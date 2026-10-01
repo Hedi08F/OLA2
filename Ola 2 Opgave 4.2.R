@@ -1,49 +1,124 @@
-#Opgave 4.2 – Gennemsnit af underspørgsmål 
-#Beregn gennemsnittet for underspørgsmålet ”Set i lyset af den økonomiske situation, mener du, at 
-#det for øjeblikket er fordelagtigt at anskaffe større forbrugsgoder som fjernsyn, vaskemaskine eller 
-#lignende, eller er det bedre at vente?” for perioden 1. kvartal 2000 til og med 3. kvartal 2023. 
-#Vurdér jeres resultat set i forhold til spørgsmålet og svarmulighederne. (Hint: giver resultatet analytisk mening?)
+# ============================================================
+# OPGAVE 4.2 – GENNEMSNIT AF UNDERSPØRGSMÅL F9
+# ============================================================
 
+# ============================================================
+# DEL 1 – INDLÆS PAKKER
+# ===========================================================
+
+# ------------------------------------------------------------
+# 1. INDLÆS DE NØDVENDIGE PAKKER
+# ------------------------------------------------------------
+
+# dkstat bruges til at hente data fra Danmarks Statistik.
+# tidyverse bruges til databehandling.
+# ggplot2 bruges til grafisk visualisering.
 
 library(dkstat)
 library(tidyverse)
+library(ggplot2)
 
 
+# ============================================================
+# DEL 2 – VÆLG F9 FRA FORBRUGERTILLIDSDATA
+# ============================================================
 
-# OPGAVE 4.2 – GENNEMSNIT AF UNDERSPØRGSMÅL F9
 
+# ------------------------------------------------------------
+# 2. VÆLG INDIKATOR F9
+# ------------------------------------------------------------
 
-
-
-# 1. VÆLG F9
-# Spørgsmålet om det er fordelagtigt at anskaffe
-# større forbrugsgoder for øjeblikket
+# Vi tager udgangspunkt i datasættet Ftillid,
+# som blev hentet fra FORV1 i opgave 4.1.
+#
+# FORV1 indeholder flere forskellige indikatorer.
+# I denne opgave skal vi kun bruge F9.
+#
+# Derfor filtrerer vi alle andre indikatorer fra.
 
 F9 <- Ftillid %>%
   filter(
-    indikator == "F9 Anskaffelse af større forbrugsgoder, fordelagtigt for øjeblikket"
+    indikator ==
+      "F9 Anskaffelse af større forbrugsgoder, fordelagtigt for øjeblikket"
   )
 
 
-# Kontroller at vi har fået data
+# ------------------------------------------------------------
+# 3. KONTROLLER AT F9 ER HENTET KORREKT
+# ------------------------------------------------------------
+
+# Se hvor mange observationer vi har.
+
 nrow(F9)
+
+
+# Se de første observationer.
+
 head(F9)
 
 
+# Undersøg datasættets struktur.
 
-# 2. LAV ÅR OG MÅNED
+str(F9)
 
+
+# Kontroller om der findes manglende værdier.
+
+sum(is.na(F9$vaerdi))
+
+
+# ============================================================
+# DEL 3 – KLARGØR TIDSVARIABLEN
+# ============================================================
+
+
+# ------------------------------------------------------------
+# 4. LAV ÅR OG MÅNED
+# ------------------------------------------------------------
+
+# Data fra FORV1 er månedlige.
+#
+# For at kunne omregne observationerne til kvartaler
+# skal vi først finde:
+#
+# - hvilket år observationen tilhører
+# - hvilken måned observationen tilhører
 
 F9 <- F9 %>%
   mutate(
-    aar = as.numeric(substr(maaned, 1, 4)),
-    mdr = as.numeric(substr(maaned, 6, 7))
+    
+    # De første fire tegn viser året.
+    aar = as.numeric(
+      substr(maaned, 1, 4)
+    ),
+    
+    # Tegn 6-7 viser måneden.
+    mdr = as.numeric(
+      substr(maaned, 6, 7)
+    )
   )
 
 
+# Kontroller de nye variable.
 
-# 3. INDEL MÅNEDERNE I KVARTALER
+head(F9)
 
+
+# ============================================================
+# DEL 4 – OMREGN MÅNEDER TIL KVARTALER
+# ============================================================
+
+
+# ------------------------------------------------------------
+# 5. INDDEL MÅNEDERNE I KVARTALER
+# ------------------------------------------------------------
+
+# Vi omregner de månedlige observationer til kvartaler:
+#
+# Januar – marts       = Q1
+# April – juni         = Q2
+# Juli – september     = Q3
+# Oktober – december   = Q4
 
 F9 <- F9 %>%
   mutate(
@@ -59,274 +134,420 @@ F9 <- F9 %>%
   )
 
 
+# Kontroller at kvartalerne er blevet oprettet.
 
-# 4. BEHOLD DATA FRA 2000 OG FREM
+unique(F9$kvartal)
 
+
+# ============================================================
+# DEL 5 – VÆLG DEN RELEVANTE PERIODE
+# ============================================================
+
+
+# ------------------------------------------------------------
+# 6. BEHOLD DATA FRA 2000 OG FREM
+# ------------------------------------------------------------
+
+# Opgaven starter i 1. kvartal 2000.
+#
+# Vi ønsker samtidig at have de nyeste tilgængelige
+# observationer med.
+#
+# Derfor beholder vi alle observationer fra 2000 og frem.
 
 F9 <- F9 %>%
-  filter(aar >= 2000)
+  filter(
+    aar >= 2000
+  )
 
 
+# ------------------------------------------------------------
+# 7. KONTROLLER PERIODEN
+# ------------------------------------------------------------
 
-# 5. BEREGN GENNEMSNIT FOR HVERT KVARTAL
+# Se det første år.
+
+min(F9$aar)
 
 
-F9_kvartal <- F9 %>%
-  group_by(aar, kvartal) %>%
+# Se det seneste år.
+
+max(F9$aar)
+
+
+# Se de seneste observationer.
+
+tail(F9)
+
+
+# Kontroller specifikt de seneste data fra 2026.
+
+F9 %>%
+  filter(
+    aar == 2026
+  )
+
+
+# ============================================================
+# DEL 6 – KONTROLLER AT KVARTALERNE ER HELE
+# ============================================================
+
+
+# ------------------------------------------------------------
+# 8. TÆL ANTAL MÅNEDER I HVERT KVARTAL
+# ------------------------------------------------------------
+
+# Et helt kvartal skal bestå af tre månedlige observationer.
+#
+# Derfor tæller vi antallet af måneder i hvert kvartal.
+# På den måde undgår vi at beregne et kvartalsgennemsnit
+# på baggrund af kun én eller to måneder.
+
+F9_kontrol <- F9 %>%
+  group_by(
+    aar,
+    kvartal
+  ) %>%
   summarise(
-    vaerdi = mean(vaerdi, na.rm = TRUE),
+    antal = n(),
     .groups = "drop"
   )
 
 
+# Se kontrollen.
 
-# 6. KONTROLLER FØRSTE OG SENESTE KVARTAL
+F9_kontrol
 
+
+# Se specifikt hvilke kvartaler der findes i 2026.
+
+F9_kontrol %>%
+  filter(
+    aar == 2026
+  )
+
+
+# ============================================================
+# DEL 7 – BEREGN GENNEMSNIT FOR HVERT KVARTAL
+# ============================================================
+
+
+# ------------------------------------------------------------
+# 9. BEREGN KVARTALSGENNEMSNIT
+# ------------------------------------------------------------
+
+# F9 offentliggøres månedligt.
+#
+# Vi skal arbejde med kvartaler og beregner derfor
+# gennemsnittet af de tre månedlige F9-værdier
+# inden for hvert kvartal.
+#
+# Vi gemmer samtidig antal observationer, så vi bagefter
+# kan sikre, at kvartalet består af alle tre måneder.
+
+F9_kvartal <- F9 %>%
+  group_by(
+    aar,
+    kvartal
+  ) %>%
+  summarise(
+    vaerdi = mean(
+      vaerdi,
+      na.rm = TRUE
+    ),
+    antal = n(),
+    .groups = "drop"
+  )
+
+
+# Se de første kvartaler.
+
+head(F9_kvartal)
+
+
+# Se de seneste kvartaler.
+
+tail(F9_kvartal)
+
+
+# ------------------------------------------------------------
+# 10. BEHOLD KUN HELE KVARTALER
+# ------------------------------------------------------------
+
+# Vi beholder kun kvartaler med tre månedlige observationer.
+#
+# Det betyder, at et eventuelt igangværende kvartal
+# ikke kommer med i analysen.
+
+F9_kvartal <- F9_kvartal %>%
+  filter(
+    antal == 3
+  )
+
+
+# Kontroller igen første og seneste kvartal.
 
 head(F9_kvartal)
 
 tail(F9_kvartal)
 
 
+# ============================================================
+# DEL 8 – BEREGN GENNEMSNITTET FOR HELE PERIODEN
+# ============================================================
 
-# 7. BEREGN GENNEMSNITTET FOR HELE PERIODEN
+
+# ------------------------------------------------------------
+# 11. BEREGN DET HISTORISKE GENNEMSNIT
+# ------------------------------------------------------------
+
+# Nu har vi én værdi for hvert hele kvartal.
+#
+# Vi beregner derfor gennemsnittet af alle
+# kvartalsgennemsnittene fra 2000 og frem.
+#
+# Resultatet viser det gennemsnitlige nettotal for F9
+# gennem hele perioden.
+
+gennemsnit_F9 <- mean(
+  F9_kvartal$vaerdi,
+  na.rm = TRUE
+)
 
 
-gennemsnit_F9 <- mean(F9_kvartal$vaerdi, na.rm = TRUE)
+# Se resultatet.
 
 gennemsnit_F9
 
 
+# ============================================================
+# DEL 9 – KLARGØR DATA TIL GRAFEN
+# ============================================================
 
 
-library(ggplot2)
-library(dplyr)
+# ------------------------------------------------------------
+# 12. LAV EN SAMLET TIDSVARIABEL
+# ------------------------------------------------------------
 
-# Lav periode til grafen
+# For at placere kvartalerne korrekt på grafens x-akse
+# laver vi variablen periode.
+#
+# Eksempel:
+#
+# Q1 = år + 0,00
+# Q2 = år + 0,25
+# Q3 = år + 0,50
+# Q4 = år + 0,75
+
 F9_kvartal <- F9_kvartal %>%
   mutate(
     periode = aar + (kvartal - 1) / 4
   )
 
 
+# ------------------------------------------------------------
+# 13. LAV DATA TIL GRAFEN
+# ------------------------------------------------------------
 
-#graf 1
+# Vi laver et særskilt objekt til grafen.
+#
+# På den måde ændrer vi ikke selve F9_kvartal,
+# hvis vi senere vil tilpasse grafdata.
 
-ggplot(F9_graf, aes(x = periode, y = vaerdi)) +
-  
-  # Tynd linje mellem kvartalerne
-  geom_line(
-    color = "lightblue",
-    linewidth = 0.7
-  ) +
-  
-  # Punkt for hvert kvartalsgennemsnit
-  geom_point(
-    color = "steelblue",
-    size = 2.3
-  ) +
-  
-  # Neutral linje ved 0
-  geom_hline(
-    yintercept = 0,
-    color = "grey40",
-    linewidth = 0.6
-  ) +
-  
-  # Samlet gennemsnit
-  geom_hline(
-    yintercept = gennemsnit_F9,
-    color = "red3",
-    linetype = "dashed",
-    linewidth = 1
-  ) +
-  
-  # -------------------------------------------------------
-# X-AKSE
-# -------------------------------------------------------
+F9_graf <- F9_kvartal
 
-scale_x_continuous(
-  breaks = seq(2000, 2026, 2),
-  limits = c(1999.5, 2027)
-) +
-  
-  # -------------------------------------------------------
-# Y-AKSE
-# -------------------------------------------------------
 
-scale_y_continuous(
-  breaks = seq(-50, 5, 5),
-  limits = c(-50, 5)
-) +
-  
-  # -------------------------------------------------------
-# TITLER
-# -------------------------------------------------------
+# Kontroller grafdata.
 
-labs(
-  title = "Udviklingen i forbrugernes købelyst",
-  
-  subtitle = paste0(
-    "Kvartalsgennemsnit for F9, 2000 Q1 – 2026 Q3",
-    "\nSamlet gennemsnit for hele perioden = -10,8"
-  ),
-  
-  x = "År",
-  y = "Nettotal",
-  
-  caption = paste0(
-    "Hvert punkt viser gennemsnittet for ét kvartal.\n",
-    "Den røde stiplede linje viser det samlede gennemsnit for hele perioden.\n",
-    "Kilde: Danmarks Statistik, FORV1"
+head(F9_graf)
+
+tail(F9_graf)
+
+
+# ============================================================
+# DEL 10 – GRAFISK ILLUSTRATION AF F9
+# ============================================================
+
+
+# ------------------------------------------------------------
+# GRAF 1 – UDVIKLING OG HISTORISK GENNEMSNIT
+# ------------------------------------------------------------
+
+# Grafen viser udviklingen i F9 fra 2000 til det
+# seneste hele kvartal.
+#
+# Den blå linje viser gennemsnittet for hvert kvartal.
+#
+# Den orange stiplede linje viser gennemsnittet
+# for hele perioden.
+#
+# Det gule område gør det historiske gennemsnit
+# lettere at identificere visuelt.
+
+ggplot(
+  F9_graf,
+  aes(
+    x = periode,
+    y = vaerdi
   )
 ) +
   
-  # -------------------------------------------------------
-# DESIGN
-# -------------------------------------------------------
+  # ----------------------------------------------------------
+# OMRÅDE OMKRING DET HISTORISKE GENNEMSNIT
+# ----------------------------------------------------------
 
-theme_minimal(base_size = 13) +
-  
-  theme(
-    
-    plot.title = element_text(
-      size = 18,
-      face = "bold"
-    ),
-    
-    plot.subtitle = element_text(
-      size = 12,
-      lineheight = 1.3,
-      margin = margin(b = 20)
-    ),
-    
-    axis.title = element_text(
-      face = "bold"
-    ),
-    
-    panel.grid.minor = element_blank(),
-    
-    panel.grid.major.x = element_blank(),
-    
-    plot.caption = element_text(
-      hjust = 0,
-      size = 10,
-      lineheight = 1.2,
-      margin = margin(t = 15)
-    ),
-    
-    plot.margin = margin(
-      20, 30, 20, 20
-    )
-  )
+# Det gule område ligger +/- 1 nettotal omkring
+# gennemsnittet for hele perioden.
 
+annotate(
+  "rect",
+  xmin = 1999.5,
+  xmax = 2027,
+  ymin = gennemsnit_F9 - 1,
+  ymax = gennemsnit_F9 + 1,
+  fill = "gold",
+  alpha = 0.35
+) +
+  
+  
+  # ----------------------------------------------------------
+# HISTORISK GENNEMSNIT
+# ----------------------------------------------------------
 
-#graf 2
+# Den stiplede orange linje viser det gennemsnitlige
+# niveau for F9 gennem hele perioden.
 
+geom_hline(
+  yintercept = gennemsnit_F9,
+  color = "darkorange",
+  linetype = "dashed",
+  linewidth = 0.9
+) +
+  
+  
+  # ----------------------------------------------------------
+# UDVIKLINGEN I F9
+# ----------------------------------------------------------
 
-ggplot(F9_graf, aes(x = periode, y = vaerdi)) +
+# Den blå linje viser kvartalsgennemsnittet.
+
+geom_line(
+  color = "steelblue",
+  linewidth = 1.1
+) +
   
-  # Farvet område omkring det historiske gennemsnit
-  annotate(
-    "rect",
-    xmin = 1999.5,
-    xmax = 2027,
-    ymin = gennemsnit_F9 - 1,
-    ymax = gennemsnit_F9 + 1,
-    fill = "gold",
-    alpha = 0.35
-  ) +
   
-  # Gennemsnitslinjen
-  geom_hline(
-    yintercept = gennemsnit_F9,
-    color = "darkorange",
-    linetype = "dashed",
-    linewidth = 0.9
-  ) +
+  # Punkterne viser de enkelte kvartaler.
   
-  # Udviklingen
-  geom_line(
-    color = "steelblue",
-    linewidth = 1.1
-  ) +
-  
-  # Små punkter for kvartaler
   geom_point(
     color = "steelblue",
     size = 1.8
   ) +
   
-  # -------------------------------------------------------
-# AKSER
-# -------------------------------------------------------
+  
+  # ----------------------------------------------------------
+# X-AKSE
+# ----------------------------------------------------------
 
 scale_x_continuous(
-  breaks = seq(2000, 2026, 2),
-  limits = c(1999.5, 2027)
-) +
-  
-  scale_y_continuous(
-    breaks = seq(-50, 5, 5),
-    limits = c(-50, 5)
-  ) +
-  
-  # -------------------------------------------------------
-# TITLER
-# -------------------------------------------------------
-
-labs(
-  title = "Forbrugernes købelyst gennem tiden",
-  
-  subtitle = paste0(
-    "F9 – gennemsnit pr. kvartal, 2000 Q1 – 2026 Q3\n",
-    "Historisk gennemsnit: -10,8"
+  breaks = seq(
+    2000,
+    2026,
+    2
   ),
-  
-  x = "År",
-  y = "Nettotal",
-  
-  caption = paste0(
-    "Jo højere nettotal, desto mere fordelagtigt vurderes det at købe større forbrugsgoder.\n",
-    "Det gule område markerer det historiske gennemsnit på ca. -10,8.\n",
-    "Kilde: Danmarks Statistik, FORV1"
+  limits = c(
+    1999.5,
+    2027
   )
 ) +
   
-  # -------------------------------------------------------
-# DESIGN
-# -------------------------------------------------------
+  
+  # ----------------------------------------------------------
+# Y-AKSE
+# ----------------------------------------------------------
 
-theme_minimal(base_size = 13) +
+# Y-aksen viser F9 som nettotal.
+#
+# Det er vigtigt, at dette ikke kaldes procent,
+# da FORV1-indikatoren er opgjort som nettotal.
+
+scale_y_continuous(
+  breaks = seq(
+    -50,
+    5,
+    5
+  ),
+  limits = c(
+    -50,
+    5
+  )
+) +
+  
+  
+  # ----------------------------------------------------------
+# OVERSKRIFTER OG KILDE
+# ----------------------------------------------------------
+
+labs(
+  title = "Lav købelyst præger størstedelen af perioden",
+  subtitle = "F9 – gennemsnit pr. kvartal fra 2000 Q1 til seneste hele kvartal i 2026",
+  x = "År",
+  y = "Nettotal",
+  caption = "Kilde: Danmarks Statistik, FORV1"
+) +
+  
+  
+  # ----------------------------------------------------------
+# DESIGN
+# ----------------------------------------------------------
+
+theme_minimal(
+  base_size = 13
+) +
   
   theme(
+    
+    # Hovedoverskrift.
     plot.title = element_text(
       size = 18,
       face = "bold"
     ),
     
+    # Underoverskrift.
     plot.subtitle = element_text(
       size = 12,
       lineheight = 1.3,
-      margin = margin(b = 18)
+      margin = margin(
+        b = 18
+      )
     ),
     
+    # Aksetitler.
     axis.title = element_text(
       face = "bold"
     ),
     
+    # Fjern små hjælpelinjer.
     panel.grid.minor = element_blank(),
     
+    # Fjern lodrette hjælpelinjer.
     panel.grid.major.x = element_blank(),
     
+    # Kilde.
     plot.caption = element_text(
       hjust = 0,
       size = 10,
       lineheight = 1.3,
-      margin = margin(t = 15)
+      margin = margin(
+        t = 15
+      )
     ),
     
+    # Luft omkring grafen.
     plot.margin = margin(
-      20, 30, 20, 20
+      20,
+      30,
+      20,
+      20
     )
   )
