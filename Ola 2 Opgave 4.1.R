@@ -562,7 +562,7 @@ ggplot(
     subtitle = "DST's forbrugertillidsindikator – kvartalsgennemsnit fra 1996 til 2026 Q3",
     x = "Årstal",
     y = "Nettotal",
-    caption = "Kilde: Danmarks Statistik, FORV1: Forbrugerforventninger (nettotal) efter indikator"
+    caption = "Kilde: Danmarks Statistik, FORV1: Forbrugerforventninger (nettotal) efter indikator, Egne beregninger"
   ) +
   
   # Design.
