@@ -131,7 +131,7 @@ bolig <- bolig %>%
 #merge boligdata og DST-data via "by"
 bolig_merge <- bolig %>%
   left_join(
-    dfBy_merge %>% select(by, value, bycat),
+    dfBy_merge %>% select(by,bycat),
     by = "by"
   )
 
