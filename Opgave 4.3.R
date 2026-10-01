@@ -1,10 +1,38 @@
+# OPGAVE 4.3 – HUSHOLDNINGERNES FORBRUG
+# ============================================================
+
+
 library(dkstat)
 library(tidyverse)
 library(ggplot2)
 
+
+
+
+# DEL 1 – HENT OG KLARGØR DATA
+
+
+
+# ------------------------------------------------------------
+# 1. HENT METADATA
+# ------------------------------------------------------------
+
+# Vi starter med at undersøge metadata for tabellen NKHC021.
+# Tabellen indeholder husholdningernes forbrug fordelt på
+# forbrugsformål, prisenhed, sæsonkorrektion og tid.
+
 meta <- dst_meta("NKHC021")
 
 meta
+
+
+# ------------------------------------------------------------
+# 2. HENT DATA FRA DANMARKS STATISTIK
+# ------------------------------------------------------------
+
+# "*" betyder, at vi henter alle tilgængelige observationer.
+# På den måde får vi hele tidsperioden frem til de seneste
+# offentliggjorte data.
 
 forbrug_raw <- dst_get_data(
   table = "NKHC021",
@@ -15,16 +43,28 @@ forbrug_raw <- dst_get_data(
 )
 
 
-#UNDERSØG DATA
+# ------------------------------------------------------------
+# 3. UNDERSØG DATASÆTTET
+# ------------------------------------------------------------
 
+# Se de første observationer.
 head(forbrug_raw)
 
+# Se kolonnenavnene.
 names(forbrug_raw)
 
+# Se de sidste observationer.
 tail(forbrug_raw)
 
+# Undersøg datasættets struktur.
 str(forbrug_raw)
 
+
+# ------------------------------------------------------------
+# 4. OMDØB KOLONNER
+# ------------------------------------------------------------
+
+# Vi giver kolonnerne mere overskuelige danske navne.
 
 names(forbrug_raw) <- c(
   "Formål",
@@ -39,109 +79,142 @@ head(forbrug_raw)
 names(forbrug_raw)
 
 
-# UNDERSØG NA-VÆRDIER
+# ------------------------------------------------------------
+# 5. UNDERSØG NA-VÆRDIER
+# ------------------------------------------------------------
 
-# Antal NA i hver kolonne
+# Se antal NA-værdier i hver kolonne.
 colSums(is.na(forbrug_raw))
 
-# Antal NA i Værdi
+# Se specifikt antal NA-værdier i Værdi.
 sum(is.na(forbrug_raw$Værdi))
 
-# Vis rækker hvor Værdi er NA
+# Vis observationerne hvor Værdi mangler.
 forbrug_raw %>%
   filter(is.na(Værdi))
 
 
-# UNDERSØG DUBLETTER
+# ------------------------------------------------------------
+# 6. UNDERSØG DUBLETTER
+# ------------------------------------------------------------
 
-
-# Antal dubletter
+# Undersøg om datasættet indeholder identiske observationer.
 sum(duplicated(forbrug_raw))
 
-# Vis eventuelle dubletter
+# Vis eventuelle dubletter.
 forbrug_raw %>%
   filter(duplicated(forbrug_raw))
 
 
+# ------------------------------------------------------------
+# 7. RENS DATA
+# ------------------------------------------------------------
 
-#4. RENS DATA
-
+# Vi opretter et nyt datasæt "forbrug".
+# Her fjerner vi identiske dubletter og observationer,
+# hvor Værdi mangler.
 
 forbrug <- forbrug_raw %>%
-  
-  # Fjern identiske dubletter
   distinct() %>%
-  
-  # Fjern rækker hvor Værdi mangler
   filter(!is.na(Værdi))
 
 
-#LAV ÅR OG KVARTAL
+# ============================================================
+# DEL 2 – KLARGØR TID OG FORBRUGSGRUPPER
+# ============================================================
 
-# Tid står fx som 2020K1
+
+# ------------------------------------------------------------
+# 8. LAV ÅR
+# ------------------------------------------------------------
+
+# Vi laver først en variabel for år ud fra Tid.
 
 forbrug <- forbrug %>%
   mutate(
-    aar = as.numeric(substr(Tid, 1, 4)),
-    kvartal = as.numeric(substr(Tid, 6, 6))
+    aar = as.numeric(substr(Tid, 1, 4))
   )
 
 
+# ------------------------------------------------------------
+# 9. FJERN "I ALT"
+# ------------------------------------------------------------
 
-# FJERN "I ALT"
-
-# "I alt" er den samlede værdi og ikke en selvstændig
-# forbrugsgruppe.
+# "CPT I alt" viser det samlede forbrug.
+# Det er ikke en selvstændig forbrugsgruppe og fjernes derfor,
+# når vi vil sammenligne de enkelte grupper.
 
 forbrug <- forbrug %>%
-  filter(Formål != "CPT I alt")
+  filter(
+    Formål != "CPT I alt"
+  )
 
 
-# KONTROLLER DE 15 FORBRUGSGRUPPER
+# ------------------------------------------------------------
+# 10. KONTROLLER DATA
+# ------------------------------------------------------------
 
-
+# Se hvilke forbrugsgrupper vi har.
 unique(forbrug$Formål)
 
+# Se antal forbrugsgrupper.
 length(unique(forbrug$Formål))
 
-# KONTROLLER PERIODEN
-
-
+# Kontroller perioden.
 min(forbrug$aar)
-
 max(forbrug$aar)
 
+# Se starten og slutningen af datasættet.
 head(forbrug)
-
 tail(forbrug)
 
-
+# Kontroller prisenheder.
 unique(forbrug$Prisenhed)
 
+# Kontroller sæsonkategorier.
 unique(forbrug$Sæson)
 
+# Kontroller år.
 unique(forbrug$aar)
 
-unique(forbrug$Formål)
 
+# ------------------------------------------------------------
+# 11. UNDERSØG TIDSVARIABLEN
+# ------------------------------------------------------------
 
-#rette kvartal
+# Vi undersøger hvordan dkstat har indlæst Tid.
 
 head(forbrug$Tid, 20)
 
 unique(forbrug$Tid)
 
 
+# ------------------------------------------------------------
+# 12. LAV ÅR, MÅNED OG KVARTAL
+# ------------------------------------------------------------
+
+# dkstat returnerer Tid som datoer, fx:
+#
+# 2026-01-01 = januar 2026
+# 2026-04-01 = april 2026
+#
+# Vi finder derfor først måneden og bruger den til
+# at bestemme kvartalet.
+
 forbrug <- forbrug %>%
   mutate(
     
-    # År er de første 4 tegn
+    # År er de første fire tegn.
     aar = as.numeric(substr(Tid, 1, 4)),
     
-    # Måned står på plads 6-7
+    # Måned står på plads 6-7.
     mdr = as.numeric(substr(Tid, 6, 7)),
     
-    # Lav måned om til kvartal
+    # Januar-marts = Q1
+    # April-juni = Q2
+    # Juli-september = Q3
+    # Oktober-december = Q4
+    
     kvartal = ifelse(
       mdr <= 3, 1,
       ifelse(
@@ -153,17 +226,34 @@ forbrug <- forbrug %>%
     )
   )
 
+
+# Kontroller at vi har kvartal 1-4.
 unique(forbrug$kvartal)
 
+
+# Kontroller hvilke kvartaler der findes i 2026.
 forbrug %>%
   filter(aar == 2026) %>%
   select(Tid, mdr, kvartal) %>%
   distinct()
 
 
+# ============================================================
+# DEL 3 – HVAD BRUGTE DANSKERNE FLEST PENGE PÅ?
+# ============================================================
 
 
-# HVAD BRUGTE DANSKERNE FLEST PENGE PÅ I 2022?
+# ------------------------------------------------------------
+# 13. SAMLET FORBRUG I 2022
+# ------------------------------------------------------------
+
+# Her bruger vi:
+#
+# - Løbende priser
+# - Ikke sæsonkorrigerede værdier
+#
+# Løbende priser bruges, fordi vi undersøger hvor mange penge
+# danskerne faktisk brugte på de forskellige forbrugsgrupper.
 
 forbrug_2022 <- forbrug %>%
   filter(
@@ -172,31 +262,44 @@ forbrug_2022 <- forbrug %>%
     aar == 2022
   )
 
-# Kontroller at hver gruppe har 4 kvartaler
+
+# Kontroller at hver gruppe har fire kvartaler.
 forbrug_2022 %>%
   count(Formål)
 
-# Beregn samlet forbrug i 2022
+
+# Beregn det samlede forbrug i 2022.
+# Her kan kvartalerne lægges sammen, fordi vi arbejder
+# med løbende priser og ikke kædede værdier.
+
 forbrug_2022_sum <- forbrug_2022 %>%
   group_by(Formål) %>%
   summarise(
     samlet_forbrug = sum(Værdi, na.rm = TRUE),
     .groups = "drop"
   ) %>%
-  arrange(desc(samlet_forbrug))
+  arrange(
+    desc(samlet_forbrug)
+  )
 
 
-# Alle 15 grupper
+# Se alle forbrugsgrupper fra størst til mindst.
 forbrug_2022_sum
 
-# Gruppen danskerne brugte flest penge på
+
+# Vis gruppen danskerne brugte flest penge på.
 head(forbrug_2022_sum, 1)
 
 
+# ------------------------------------------------------------
+# 14. FAKTISK FORBRUG I 2026
+# ------------------------------------------------------------
 
-
-# 2026 – HVAD HAR DANSKERNE BRUGT FLEST PENGE PÅ?
-# Faktiske data for Q1 og Q2
+# I 2026 har vi indtil videre faktiske observationer
+# for Q1 og Q2.
+#
+# Vi bruger igen løbende priser og ikke-sæsonkorrigerede
+# værdier, fordi vi undersøger det faktiske pengeforbrug.
 
 forbrug_2026 <- forbrug %>%
   filter(
@@ -206,8 +309,11 @@ forbrug_2026 <- forbrug %>%
   )
 
 
+# Kontroller antal observationer.
 nrow(forbrug_2026)
 
+
+# Beregn samlet faktisk forbrug for de tilgængelige kvartaler.
 
 forbrug_2026_sum <- forbrug_2026 %>%
   group_by(Formål) %>%
@@ -215,20 +321,31 @@ forbrug_2026_sum <- forbrug_2026 %>%
     samlet_forbrug = sum(Værdi, na.rm = TRUE),
     .groups = "drop"
   ) %>%
-  arrange(desc(samlet_forbrug))
+  arrange(
+    desc(samlet_forbrug)
+  )
 
 
 forbrug_2026_sum
 
 
-# Gruppen med størst forbrug
+# Vis gruppen med det største forbrug.
 head(forbrug_2026_sum, 1)
 
 
+# ============================================================
+# DEL 4 – SAMMENLIGN 2022 MED 2026
+# ============================================================
 
-#graf for 2022 og 2026
 
-# HENT Q1 OG Q2 FOR 2022 OG 2026
+# ------------------------------------------------------------
+# 15. HENT Q1-Q2 FOR BEGGE ÅR
+# ------------------------------------------------------------
+
+# Da 2026 kun har faktiske data for Q1 og Q2, sammenligner
+# vi med de samme kvartaler i 2022.
+#
+# Dermed sammenligner vi samme periode i begge år.
 
 graf_data <- forbrug %>%
   filter(
@@ -239,9 +356,9 @@ graf_data <- forbrug %>%
   )
 
 
-
-# BEREGN SAMLET FORBRUG FOR Q1 + Q2
-
+# ------------------------------------------------------------
+# 16. BEREGN SAMLET FORBRUG FOR Q1-Q2
+# ------------------------------------------------------------
 
 graf_data <- graf_data %>%
   group_by(Formål, aar) %>%
@@ -251,9 +368,8 @@ graf_data <- graf_data %>%
   )
 
 
-
-# FJERN KODERNE CPA, CPB, CPC OSV. FRA NAVNENE
-
+# Fjern CPA, CPB, CPC osv. fra navnene, så grafen
+# bliver lettere at læse.
 
 graf_data <- graf_data %>%
   mutate(
@@ -261,6 +377,10 @@ graf_data <- graf_data %>%
     aar = as.factor(aar)
   )
 
+
+# ------------------------------------------------------------
+# 17. GRAF – 2022 SAMMENLIGNET MED 2026
+# ------------------------------------------------------------
 
 ggplot(
   graf_data,
@@ -271,16 +391,15 @@ ggplot(
   )
 ) +
   
-  # Søjler for 2022 og 2026
+  # Søjler for 2022 og 2026 ved siden af hinanden.
   geom_col(
     position = "dodge",
     width = 0.7
   ) +
   
-  # Gør søjlerne vandrette
+  # Vend grafen så navnene er lettere at læse.
   coord_flip() +
   
-  # Flere intervaller på x-aksen
   scale_y_continuous(
     breaks = seq(0, 175000, by = 25000),
     labels = scales::label_number(
@@ -290,7 +409,6 @@ ggplot(
     expand = expansion(mult = c(0, 0.05))
   ) +
   
-  # Titel, akser og kilde
   labs(
     title = "Boligbenyttelse er fortsat danskernes største forbrugspost",
     subtitle = "Danskernes forbrug i Q1–Q2 2022 sammenlignet med Q1–Q2 2026",
@@ -300,59 +418,47 @@ ggplot(
     caption = "Kilde: Danmarks Statistik, NKHC021"
   ) +
   
-  # Udseende
   theme_minimal(base_size = 12) +
   
   theme(
-    
-    # Centrer titel
     plot.title = element_text(
       size = 16,
       face = "bold",
       hjust = 0.5
     ),
     
-    # Centrer undertitel
     plot.subtitle = element_text(
       size = 11,
       hjust = 0.5,
       margin = margin(b = 15)
     ),
     
-    # Titel placeres i forhold til hele grafen
     plot.title.position = "plot",
     
-    # Tekst ved forbrugsgrupper
     axis.text.y = element_text(
       size = 10
     ),
     
-    # Tal på x-aksen
     axis.text.x = element_text(
       size = 9
     ),
     
-    # Titel på x-aksen
     axis.title.x = element_text(
       face = "bold",
       margin = margin(t = 10)
     ),
     
-    # Årstal øverst
     legend.position = "top",
     
-    # Fjern unødvendige gitterlinjer
     panel.grid.major.y = element_blank(),
     panel.grid.minor = element_blank(),
     
-    # Kilde nederst
     plot.caption = element_text(
       hjust = 0,
       size = 9,
       margin = margin(t = 15)
     ),
     
-    # Ekstra plads omkring hele grafen
     plot.margin = margin(
       t = 25,
       r = 60,
@@ -362,16 +468,26 @@ ggplot(
   )
 
 
+# ============================================================
+# DEL 5 – REAL UDVIKLING I FORBRUGET FRA 2020 TIL 2025
+# ============================================================
 
 
+# ------------------------------------------------------------
+# 18. VÆLG DATA TIL REAL UDVIKLING
+# ------------------------------------------------------------
 
+# Nu undersøger vi ikke længere det faktiske beløb i kroner.
+# Vi vil undersøge hvordan det reale forbrug har udviklet sig.
+#
+# Derfor bruger vi:
+#
+# - 2020-priser, kædede værdier
+# - Sæsonkorrigerede værdier
+#
+# Kædede værdier reducerer påvirkningen fra prisændringer.
+# Sæsonkorrektion reducerer normale sæsonudsving.
 
-# ANALYSE 2
-
-# HVILKEN FORBRUGSGRUPPE STEG MEST FRA 2020 TIL 2025?
-
-
-# 1. Vælg 2020 og 2025
 forbrug_2020_2025 <- forbrug %>%
   filter(
     Prisenhed == "LKV 2020-priser, kædede værdier",
@@ -380,8 +496,14 @@ forbrug_2020_2025 <- forbrug %>%
   )
 
 
-# 2. Beregn gennemsnittet af de 4 kvartaler
-# Vi lægger IKKE kvartalerne sammen, fordi værdierne er kædede
+# ------------------------------------------------------------
+# 19. BEREGN GENNEMSNIT FOR 2020 OG 2025
+# ------------------------------------------------------------
+
+# Kædede værdier er ikke additive.
+# Derfor lægger vi IKKE Q1 + Q2 + Q3 + Q4 sammen.
+#
+# I stedet beregner vi gennemsnittet af de fire kvartaler.
 
 forbrug_aar <- forbrug_2020_2025 %>%
   group_by(Formål, aar) %>%
@@ -389,39 +511,51 @@ forbrug_aar <- forbrug_2020_2025 %>%
     gennemsnit = mean(Værdi, na.rm = TRUE),
     .groups = "drop"
   ) %>%
-  arrange(Formål, aar)
+  arrange(
+    Formål,
+    aar
+  )
 
 
-# 3. Beregn procentvis ændring fra 2020 til 2025
+# ------------------------------------------------------------
+# 20. BEREGN PROCENTVIS ÆNDRING
+# ------------------------------------------------------------
+
+# Vi beregner hvor meget hver forbrugsgruppe er steget
+# eller faldet fra 2020 til 2025.
 
 vaekst_2020_2025 <- forbrug_aar %>%
   group_by(Formål) %>%
   mutate(
-    vaekst_pct = (gennemsnit / lag(gennemsnit) - 1) * 100
+    vaekst_pct =
+      (gennemsnit / lag(gennemsnit) - 1) * 100
   ) %>%
-  filter(aar == 2025) %>%
-  arrange(desc(vaekst_pct)) %>%
+  filter(
+    aar == 2025
+  ) %>%
+  arrange(
+    desc(vaekst_pct)
+  ) %>%
   ungroup()
 
 
-# 4. Se alle 15 grupper
+# Se udviklingen for alle grupper.
 vaekst_2020_2025
 
 
-# 5. Se gruppen med størst stigning
+# Vis gruppen med den største reale stigning.
 head(vaekst_2020_2025, 1)
 
 
-
-
-# GRAF – PROCENTVIS UDVIKLING FRA 2020 TIL 2025
-
+# ------------------------------------------------------------
+# 21. GRAF – REAL UDVIKLING 2020-2025
+# ------------------------------------------------------------
 
 vaekst_graf <- vaekst_2020_2025 %>%
   mutate(
-    # Fjern CPA, CPB, CPC osv. fra navnene
     Formål_navn = substr(Formål, 5, 100)
   )
+
 
 ggplot(
   vaekst_graf,
@@ -432,12 +566,12 @@ ggplot(
   )
 ) +
   
-  # Søjler
   geom_col(
     width = 0.75
   ) +
   
-  # Blå ved positiv vækst og rød ved negativ vækst
+  # Blå = positiv udvikling
+  # Rød = negativ udvikling
   scale_fill_manual(
     values = c(
       "FALSE" = "steelblue",
@@ -446,16 +580,15 @@ ggplot(
     guide = "none"
   ) +
   
-  # Vend grafen
   coord_flip() +
   
-  # Nul-linje
+  # Nul-linje gør det tydeligt hvilke grupper,
+  # der er steget eller faldet.
   geom_hline(
     yintercept = 0,
     linetype = "dashed"
   ) +
   
-  # Procentakse
   scale_y_continuous(
     breaks = seq(-20, 60, by = 10),
     limits = c(-20, 60),
@@ -464,8 +597,7 @@ ggplot(
   ) +
   
   labs(
-    title = "Restaurant- og hotelforbruget er vokset med over 
-  halvdelen fra 2020-2025",
+    title = "Restaurant- og hotelforbruget er vokset med over halvdelen fra 2020-2025",
     x = NULL,
     y = "Procentvis ændring",
     caption = "Kilde: Danmarks Statistik, NKHC021"
@@ -474,8 +606,6 @@ ggplot(
   theme_minimal(base_size = 12) +
   
   theme(
-    
-    # Centreret titel + mere afstand til grafen
     plot.title = element_text(
       size = 18,
       face = "bold",
@@ -485,34 +615,28 @@ ggplot(
     
     plot.title.position = "plot",
     
-    # Forbrugsgrupper
     axis.text.y = element_text(
       size = 10
     ),
     
-    # Procenttal på aksen
     axis.text.x = element_text(
       size = 10
     ),
     
-    # Aksetitel
     axis.title.x = element_text(
       size = 11,
       face = "bold",
       margin = margin(t = 10)
     ),
     
-    # Fjern vandrette gitterlinjer
     panel.grid.major.y = element_blank(),
     
-    # Kilde
     plot.caption = element_text(
       size = 9,
       hjust = 0,
       margin = margin(t = 15)
     ),
     
-    # Behold små margener så grafen stadig er stor
     plot.margin = margin(
       t = 15,
       r = 15,
@@ -522,14 +646,25 @@ ggplot(
   )
 
 
+# ============================================================
+# DEL 6 – EKSTRA ANALYSE: FORUDSIG Q3 OG Q4 2026
+# ============================================================
 
 
+# ------------------------------------------------------------
+# 22. KLARGØR DATA TIL LINEÆR REGRESSION
+# ------------------------------------------------------------
 
-#Ekstra analyse forudsige 2026 q3 og q 4 og sammenligne året med 2020
-
-
-# DATA TIL FORUDSIGELSE
-
+# Til prognosen bruger vi:
+#
+# - Kædede værdier
+# - Sæsonkorrigerede data
+# - Hele tidsperioden fra 1990 og frem
+#
+# For hver forbrugsgruppe laver vi en tidsvariabel:
+# 1, 2, 3, 4 ... osv.
+#
+# Den bruges som X-variabel i den lineære regression.
 
 model_data <- forbrug %>%
   filter(
@@ -537,38 +672,54 @@ model_data <- forbrug %>%
     Sæson == "Y Sæsonkorrigeret",
     aar >= 1990
   ) %>%
-  filter(!is.na(Værdi)) %>%
-  arrange(Formål, aar, kvartal) %>%
+  filter(
+    !is.na(Værdi)
+  ) %>%
+  arrange(
+    Formål,
+    aar,
+    kvartal
+  ) %>%
   group_by(Formål) %>%
   mutate(
     tid = 1:n()
-  )
+  ) %>%
+  ungroup()
 
 
-# Se data
+# Se datasættet til regressionen.
 model_data
 
 
+# ------------------------------------------------------------
+# 23. FORUDSIG Q3 OG Q4 2026
+# ------------------------------------------------------------
 
-#FORUDSIG Q3 OG Q4 2026
+# Vi laver én simpel lineær regression for hver forbrugsgruppe:
+#
+# Værdi = Y
+# tid = X
+#
+# Modellen bruges derefter til at forudsige de næste
+# to tidspunkter, som svarer til Q3 og Q4 2026.
 
 prognose_2026 <- model_data %>%
   group_by(Formål) %>%
   
   group_modify(~ {
     
-    # Lav lineær regression
+    # Lav lineær regression.
     model <- lm(
       Værdi ~ tid,
       data = .x
     )
     
     
-    # Find sidste tidspunkt
+    # Find det sidste observerede tidspunkt.
     sidste_tid <- max(.x$tid)
     
     
-    # Q3 og Q4 er de næste to tidspunkter
+    # Opret de næste to tidspunkter.
     nye_data <- data.frame(
       tid = c(
         sidste_tid + 1,
@@ -577,14 +728,14 @@ prognose_2026 <- model_data %>%
     )
     
     
-    # Forudsig værdierne
+    # Brug modellen til at forudsige værdierne.
     forudsigelse <- predict(
       model,
       newdata = nye_data
     )
     
     
-    # Gem Q3 og Q4
+    # Gem de estimerede værdier som Q3 og Q4 2026.
     data.frame(
       aar = 2026,
       kvartal = c(3, 4),
@@ -593,27 +744,39 @@ prognose_2026 <- model_data %>%
   })
 
 
-# Se resultatet
+# Se prognoserne.
 prognose_2026
 
-
+# Kontroller antal observationer.
 nrow(prognose_2026)
 
 
+# ------------------------------------------------------------
+# 24. SE Q3 OG Q4 HVER FOR SIG
+# ------------------------------------------------------------
+
 Q3_2026 <- prognose_2026 %>%
-  filter(kvartal == 3)
+  filter(
+    kvartal == 3
+  )
 
 Q3_2026
 
 
 Q4_2026 <- prognose_2026 %>%
-  filter(kvartal == 4)
+  filter(
+    kvartal == 4
+  )
 
 Q4_2026
 
 
+# ------------------------------------------------------------
+# 25. HENT FAKTISKE Q1 OG Q2 2026
+# ------------------------------------------------------------
 
-# FAKTISKE Q1 OG Q2 2026
+# Q1 og Q2 er faktiske observationer fra DST.
+# Q3 og Q4 er derimod modelestimater.
 
 faktisk_2026 <- forbrug %>%
   filter(
@@ -630,11 +793,19 @@ faktisk_2026 <- forbrug %>%
   )
 
 
-# Se data
 faktisk_2026
 
-#HELE 2026
 
+# ------------------------------------------------------------
+# 26. LAV ET SAMLET ESTIMAT FOR HELE 2026
+# ------------------------------------------------------------
+
+# Vi kombinerer:
+#
+# Q1 = faktisk
+# Q2 = faktisk
+# Q3 = estimeret
+# Q4 = estimeret
 
 hele_2026 <- bind_rows(
   faktisk_2026,
@@ -646,13 +817,17 @@ hele_2026 <- bind_rows(
   )
 
 
-# Se hele 2026
 hele_2026
 
 
+# ============================================================
+# DEL 7 – SAMMENLIGN 2020 MED ESTIMERET 2026
+# ============================================================
 
-# 1. GENNEMSNIT FOR 2020
 
+# ------------------------------------------------------------
+# 27. BEREGN GENNEMSNIT FOR 2020
+# ------------------------------------------------------------
 
 gennemsnit_2020 <- forbrug %>%
   filter(
@@ -662,34 +837,37 @@ gennemsnit_2020 <- forbrug %>%
   ) %>%
   group_by(Formål) %>%
   summarise(
-    gennemsnit_2020 = mean(Værdi, na.rm = TRUE)
+    gennemsnit_2020 = mean(Værdi, na.rm = TRUE),
+    .groups = "drop"
   )
 
 
 gennemsnit_2020
 
 
-#GENNEMSNIT FOR ESTIMERET 2026
+# ------------------------------------------------------------
+# 28. BEREGN GENNEMSNIT FOR ESTIMERET 2026
+# ------------------------------------------------------------
 
-# hele_2026 indeholder:
-# Q1 = faktisk
-# Q2 = faktisk
-# Q3 = estimeret
-# Q4 = estimeret
+# 2026-gennemsnittet består af:
+#
+# Q1 og Q2 = faktiske værdier
+# Q3 og Q4 = estimerede værdier
 
 gennemsnit_2026 <- hele_2026 %>%
   group_by(Formål) %>%
   summarise(
-    gennemsnit_2026 = mean(Værdi, na.rm = TRUE)
+    gennemsnit_2026 = mean(Værdi, na.rm = TRUE),
+    .groups = "drop"
   )
 
 
 gennemsnit_2026
 
 
-
-#  SAMMENLIGN 2020 MED ESTIMERET 2026
-
+# ------------------------------------------------------------
+# 29. BEREGN ÆNDRING FRA 2020 TIL 2026
+# ------------------------------------------------------------
 
 sammenligning_2020_2026 <- gennemsnit_2020 %>%
   
@@ -708,25 +886,22 @@ sammenligning_2020_2026 <- gennemsnit_2020 %>%
   )
 
 
-# Se resultat
+# Se alle resultater.
 sammenligning_2020_2026
 
 
-# Gruppen med størst stigning
+# Se gruppen med den største estimerede stigning.
 head(sammenligning_2020_2026, 1)
 
 
-
-#Graf 2020-2026
-
-
+# ------------------------------------------------------------
+# 30. GRAF – 2020 SAMMENLIGNET MED ESTIMERET 2026
+# ------------------------------------------------------------
 
 graf_2020_2026 <- sammenligning_2020_2026 %>%
   mutate(
-    # Fjern CPA, CPB, CPC osv. fra navnene
     Formål_navn = substr(Formål, 5, 100)
   )
-
 
 
 ggplot(
@@ -738,13 +913,10 @@ ggplot(
   )
 ) +
   
-  # Søjler
   geom_col(
     width = 0.7
   ) +
   
-  # Blå = stigning
-  # Rød = fald
   scale_fill_manual(
     values = c(
       "FALSE" = "steelblue",
@@ -753,22 +925,18 @@ ggplot(
     guide = "none"
   ) +
   
-  # Vend grafen
   coord_flip() +
   
-  # Nul-linje
   geom_hline(
     yintercept = 0,
     linetype = "dashed"
   ) +
   
-  # Procentakse
   scale_y_continuous(
     breaks = seq(-20, 50, by = 10),
     limits = c(-15, 52),
     labels = function(x) paste0(x, " %")
   ) +
-  
   
   labs(
     title = "Restaurant- og hotelforbruget forventes at stige næsten 50 % fra 2020 til 2026",
@@ -778,12 +946,9 @@ ggplot(
     caption = "Kilde: Danmarks Statistik, NKHC021"
   ) +
   
-  
   theme_minimal(base_size = 12) +
   
   theme(
-    
-    # Titel
     plot.title = element_text(
       size = 15,
       face = "bold",
@@ -791,7 +956,6 @@ ggplot(
       margin = margin(b = 10)
     ),
     
-    # Undertitel
     plot.subtitle = element_text(
       size = 11,
       hjust = 0.5,
@@ -800,35 +964,29 @@ ggplot(
     
     plot.title.position = "plot",
     
-    # Forbrugsgrupper
     axis.text.y = element_text(
       size = 10
     ),
     
-    # Procenter
     axis.text.x = element_text(
       size = 10
     ),
     
-    # Aksetitel
     axis.title.x = element_text(
       size = 11,
       face = "bold",
       margin = margin(t = 12)
     ),
     
-    # Fjern unødvendige linjer
     panel.grid.major.y = element_blank(),
     panel.grid.minor = element_blank(),
     
-    # Kilde
     plot.caption = element_text(
       size = 9,
       hjust = 0,
       margin = margin(t = 20)
     ),
     
-    # Plads omkring hele grafen
     plot.margin = margin(
       t = 20,
       r = 30,
@@ -838,10 +996,14 @@ ggplot(
   )
 
 
+# ============================================================
+# DEL 8 – SAMMENLIGN 2025 MED ESTIMERET 2026
+# ============================================================
 
 
-#GENNEMSNIT FOR 2025
-
+# ------------------------------------------------------------
+# 31. BEREGN GENNEMSNIT FOR 2025
+# ------------------------------------------------------------
 
 gennemsnit_2025 <- forbrug %>%
   filter(
@@ -851,39 +1013,46 @@ gennemsnit_2025 <- forbrug %>%
   ) %>%
   group_by(Formål) %>%
   summarise(
-    gennemsnit_2025 = mean(Værdi, na.rm = TRUE)
+    gennemsnit_2025 = mean(Værdi, na.rm = TRUE),
+    .groups = "drop"
   )
 
 
+gennemsnit_2025
 
-# SAMMENLIGN 2025 MED ESTIMERET 2026
 
+# ------------------------------------------------------------
+# 32. BEREGN ÆNDRING FRA 2025 TIL ESTIMERET 2026
+# ------------------------------------------------------------
 
 sammenligning_2025_2026 <- gennemsnit_2025 %>%
+  
   left_join(
     gennemsnit_2026,
     by = "Formål"
   ) %>%
+  
   mutate(
     vaekst_pct =
       (gennemsnit_2026 / gennemsnit_2025 - 1) * 100
   ) %>%
-  arrange(desc(vaekst_pct))
+  
+  arrange(
+    desc(vaekst_pct)
+  )
 
 
-# Se resultatet
 sammenligning_2025_2026
 
 
-
-#GRAF
+# ------------------------------------------------------------
+# 33. GRAF – 2025 SAMMENLIGNET MED ESTIMERET 2026
+# ------------------------------------------------------------
 
 graf_2025_2026 <- sammenligning_2025_2026 %>%
   mutate(
-    # Fjern CPA, CPB, CPC osv.
     Formål_navn = substr(Formål, 5, 100)
   )
-
 
 
 ggplot(
@@ -895,12 +1064,11 @@ ggplot(
   )
 ) +
   
-  # Søjler
   geom_col(
     width = 0.7
   ) +
   
-  # Procenttal ved hver søjle
+  # Skriv den procentvise ændring ved hver søjle.
   geom_text(
     aes(
       label = paste0(round(vaekst_pct, 1), " %")
@@ -913,8 +1081,6 @@ ggplot(
     size = 3.5
   ) +
   
-  # Blå = stigning
-  # Rød = fald
   scale_fill_manual(
     values = c(
       "FALSE" = "steelblue",
@@ -923,21 +1089,17 @@ ggplot(
     guide = "none"
   ) +
   
-  # Vend grafen
   coord_flip() +
   
-  # Nul-linje
   geom_hline(
     yintercept = 0,
     linetype = "dashed"
   ) +
   
-  # Giv plads til procenttallene
   scale_y_continuous(
     labels = function(x) paste0(x, " %"),
     expand = expansion(mult = c(0.12, 0.15))
   ) +
-  
   
   labs(
     title = "Forbruget ændrer sig kun moderat fra 2025 til estimeret 2026",
@@ -947,12 +1109,9 @@ ggplot(
     caption = "Kilde: Danmarks Statistik, NKHC021"
   ) +
   
-  
   theme_minimal(base_size = 12) +
   
   theme(
-    
-    # Titel
     plot.title = element_text(
       size = 15,
       face = "bold",
@@ -960,7 +1119,6 @@ ggplot(
       margin = margin(b = 10)
     ),
     
-    # Undertitel
     plot.subtitle = element_text(
       size = 11,
       hjust = 0.5,
@@ -969,35 +1127,29 @@ ggplot(
     
     plot.title.position = "plot",
     
-    # Navne på forbrugsgrupper
     axis.text.y = element_text(
       size = 10
     ),
     
-    # Procentakse
     axis.text.x = element_text(
       size = 10
     ),
     
-    # Aksetitel
     axis.title.x = element_text(
       size = 11,
       face = "bold",
       margin = margin(t = 12)
     ),
     
-    # Fjern unødvendige gitterlinjer
     panel.grid.major.y = element_blank(),
     panel.grid.minor = element_blank(),
     
-    # Kilde
     plot.caption = element_text(
       size = 9,
       hjust = 0,
       margin = margin(t = 20)
     ),
     
-    # Plads omkring grafen
     plot.margin = margin(
       t = 20,
       r = 40,
