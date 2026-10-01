@@ -493,7 +493,7 @@ labs(
   subtitle = "F9 – gennemsnit pr. kvartal fra 2000 Q1 til seneste hele kvartal i 2026",
   x = "År",
   y = "Nettotal",
-  caption = "Kilde: Danmarks Statistik, FORV1"
+  caption = "Kilde: Danmarks Statistik, FORV1, Egne beregninger"
 ) +
   
   
@@ -551,3 +551,4 @@ theme_minimal(
       20
     )
   )
+
