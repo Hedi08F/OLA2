@@ -469,7 +469,7 @@ ggplot(
 
 
 # ============================================================
-# DEL 5 – REAL UDVIKLING I FORBRUGET FRA 2020 TIL 2025
+# DEL 5 – REAL UDVIKLING I FORBRUGET FRA 2020 TIL 2026
 # ============================================================
 
 
@@ -477,35 +477,34 @@ ggplot(
 # 18. VÆLG DATA TIL REAL UDVIKLING
 # ------------------------------------------------------------
 
-# Nu undersøger vi ikke længere det faktiske beløb i kroner.
-# Vi vil undersøge hvordan det reale forbrug har udviklet sig.
+# Vi undersøger hvordan det reale forbrug har udviklet sig.
 #
 # Derfor bruger vi:
-#
 # - 2020-priser, kædede værdier
 # - Sæsonkorrigerede værdier
 #
-# Kædede værdier reducerer påvirkningen fra prisændringer.
-# Sæsonkorrektion reducerer normale sæsonudsving.
+# Vi bruger alle tilgængelige kvartaler.
+# For 2020 har vi Q1-Q4.
+# For 2026 har vi data til og med Q2.
 
-forbrug_2020_2025 <- forbrug %>%
+forbrug_2020_2026 <- forbrug %>%
   filter(
     Prisenhed == "LKV 2020-priser, kædede værdier",
     Sæson == "Y Sæsonkorrigeret",
-    aar == 2020 | aar == 2025
+    aar == 2020 | aar == 2026
   )
 
 
 # ------------------------------------------------------------
-# 19. BEREGN GENNEMSNIT FOR 2020 OG 2025
+# 19. BEREGN GENNEMSNIT FOR 2020 OG 2026
 # ------------------------------------------------------------
 
 # Kædede værdier er ikke additive.
-# Derfor lægger vi IKKE Q1 + Q2 + Q3 + Q4 sammen.
-#
-# I stedet beregner vi gennemsnittet af de fire kvartaler.
+# Derfor lægger vi ikke kvartalerne sammen.
+# I stedet beregner vi gennemsnittet af de
+# tilgængelige kvartaler i hvert år.
 
-forbrug_aar <- forbrug_2020_2025 %>%
+forbrug_aar <- forbrug_2020_2026 %>%
   group_by(Formål, aar) %>%
   summarise(
     gennemsnit = mean(Værdi, na.rm = TRUE),
@@ -521,17 +520,17 @@ forbrug_aar <- forbrug_2020_2025 %>%
 # 20. BEREGN PROCENTVIS ÆNDRING
 # ------------------------------------------------------------
 
-# Vi beregner hvor meget hver forbrugsgruppe er steget
-# eller faldet fra 2020 til 2025.
+# Beregn hvor meget hver forbrugsgruppe er steget
+# eller faldet fra 2020 til 2026.
 
-vaekst_2020_2025 <- forbrug_aar %>%
+vaekst_2020_2026 <- forbrug_aar %>%
   group_by(Formål) %>%
   mutate(
     vaekst_pct =
       (gennemsnit / lag(gennemsnit) - 1) * 100
   ) %>%
   filter(
-    aar == 2025
+    aar == 2026
   ) %>%
   arrange(
     desc(vaekst_pct)
@@ -539,19 +538,21 @@ vaekst_2020_2025 <- forbrug_aar %>%
   ungroup()
 
 
-# Se udviklingen for alle grupper.
-vaekst_2020_2025
+# Se udviklingen for alle grupper
+
+vaekst_2020_2026
 
 
-# Vis gruppen med den største reale stigning.
-head(vaekst_2020_2025, 1)
+# Vis gruppen med den største reale stigning
+
+head(vaekst_2020_2026, 1)
 
 
 # ------------------------------------------------------------
-# 21. GRAF – REAL UDVIKLING 2020-2025
+# 21. GRAF – REAL UDVIKLING 2020-2026
 # ------------------------------------------------------------
 
-vaekst_graf <- vaekst_2020_2025 %>%
+vaekst_graf <- vaekst_2020_2026 %>%
   mutate(
     Formål_navn = substr(Formål, 5, 100)
   )
@@ -572,6 +573,7 @@ ggplot(
   
   # Blå = positiv udvikling
   # Rød = negativ udvikling
+  
   scale_fill_manual(
     values = c(
       "FALSE" = "steelblue",
@@ -582,8 +584,8 @@ ggplot(
   
   coord_flip() +
   
-  # Nul-linje gør det tydeligt hvilke grupper,
-  # der er steget eller faldet.
+  # Nul-linje
+  
   geom_hline(
     yintercept = 0,
     linetype = "dashed"
@@ -597,7 +599,8 @@ ggplot(
   ) +
   
   labs(
-    title = "Restaurant- og hotelforbruget er vokset med over halvdelen fra 2020-2025",
+    title = "Real udvikling i danskernes forbrug fra 2020 til 2026",
+    subtitle = "2026 indeholder data til og med 2. kvartal",
     x = NULL,
     y = "Procentvis ændring",
     caption = "Kilde: Danmarks Statistik, NKHC021"
@@ -610,7 +613,13 @@ ggplot(
       size = 18,
       face = "bold",
       hjust = 0.5,
-      margin = margin(b = 35)
+      margin = margin(b = 10)
+    ),
+    
+    plot.subtitle = element_text(
+      size = 11,
+      hjust = 0.5,
+      margin = margin(b = 25)
     ),
     
     plot.title.position = "plot",
@@ -690,6 +699,9 @@ model_data <- forbrug %>%
 # Se datasættet til regressionen.
 model_data
 
+
+
+#EKSTA ANALYSE IKKE EN DEL AF OPGAVEN
 
 # ------------------------------------------------------------
 # 23. FORUDSIG Q3 OG Q4 2026
@@ -818,6 +830,8 @@ hele_2026 <- bind_rows(
 
 
 hele_2026
+
+#EKSTRA ANALYSE IKKE EN DEL AF OPGAVEN
 
 
 # ============================================================
@@ -996,6 +1010,9 @@ ggplot(
   )
 
 
+
+
+#OGSÅ EKSTRA ANALYSE IKKE EN DEL AF OPGAVEN
 # ============================================================
 # DEL 8 – SAMMENLIGN 2025 MED ESTIMERET 2026
 # ============================================================
