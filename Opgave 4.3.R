@@ -415,7 +415,7 @@ ggplot(
     x = NULL,
     y = "Forbrug (mio. kr.)",
     fill = "År",
-    caption = "Kilde: Danmarks Statistik, NKHC021"
+    caption = "Kilde: Danmarks Statistik, NKHC021, Egne beregninger"
   ) +
   
   theme_minimal(base_size = 12) +
@@ -603,7 +603,7 @@ ggplot(
     subtitle = "2026 indeholder data til og med 2. kvartal",
     x = NULL,
     y = "Procentvis ændring",
-    caption = "Kilde: Danmarks Statistik, NKHC021"
+    caption = "Kilde: Danmarks Statistik, NKHC021, Egne beregninger"
   ) +
   
   theme_minimal(base_size = 12) +
@@ -835,185 +835,6 @@ hele_2026
 
 
 # ============================================================
-# DEL 7 – SAMMENLIGN 2020 MED ESTIMERET 2026
-# ============================================================
-
-
-# ------------------------------------------------------------
-# 27. BEREGN GENNEMSNIT FOR 2020
-# ------------------------------------------------------------
-
-gennemsnit_2020 <- forbrug %>%
-  filter(
-    Prisenhed == "LKV 2020-priser, kædede værdier",
-    Sæson == "Y Sæsonkorrigeret",
-    aar == 2020
-  ) %>%
-  group_by(Formål) %>%
-  summarise(
-    gennemsnit_2020 = mean(Værdi, na.rm = TRUE),
-    .groups = "drop"
-  )
-
-
-gennemsnit_2020
-
-
-# ------------------------------------------------------------
-# 28. BEREGN GENNEMSNIT FOR ESTIMERET 2026
-# ------------------------------------------------------------
-
-# 2026-gennemsnittet består af:
-#
-# Q1 og Q2 = faktiske værdier
-# Q3 og Q4 = estimerede værdier
-
-gennemsnit_2026 <- hele_2026 %>%
-  group_by(Formål) %>%
-  summarise(
-    gennemsnit_2026 = mean(Værdi, na.rm = TRUE),
-    .groups = "drop"
-  )
-
-
-gennemsnit_2026
-
-
-# ------------------------------------------------------------
-# 29. BEREGN ÆNDRING FRA 2020 TIL 2026
-# ------------------------------------------------------------
-
-sammenligning_2020_2026 <- gennemsnit_2020 %>%
-  
-  left_join(
-    gennemsnit_2026,
-    by = "Formål"
-  ) %>%
-  
-  mutate(
-    vaekst_pct =
-      (gennemsnit_2026 / gennemsnit_2020 - 1) * 100
-  ) %>%
-  
-  arrange(
-    desc(vaekst_pct)
-  )
-
-
-# Se alle resultater.
-sammenligning_2020_2026
-
-
-# Se gruppen med den største estimerede stigning.
-head(sammenligning_2020_2026, 1)
-
-
-# ------------------------------------------------------------
-# 30. GRAF – 2020 SAMMENLIGNET MED ESTIMERET 2026
-# ------------------------------------------------------------
-
-graf_2020_2026 <- sammenligning_2020_2026 %>%
-  mutate(
-    Formål_navn = substr(Formål, 5, 100)
-  )
-
-
-ggplot(
-  graf_2020_2026,
-  aes(
-    x = reorder(Formål_navn, vaekst_pct),
-    y = vaekst_pct,
-    fill = vaekst_pct < 0
-  )
-) +
-  
-  geom_col(
-    width = 0.7
-  ) +
-  
-  scale_fill_manual(
-    values = c(
-      "FALSE" = "steelblue",
-      "TRUE" = "indianred"
-    ),
-    guide = "none"
-  ) +
-  
-  coord_flip() +
-  
-  geom_hline(
-    yintercept = 0,
-    linetype = "dashed"
-  ) +
-  
-  scale_y_continuous(
-    breaks = seq(-20, 50, by = 10),
-    limits = c(-15, 52),
-    labels = function(x) paste0(x, " %")
-  ) +
-  
-  labs(
-    title = "Restaurant- og hotelforbruget forventes at stige næsten 50 % fra 2020 til 2026",
-    subtitle = "Procentvis ændring i realt forbrug fra 2020 til estimeret 2026",
-    x = NULL,
-    y = "Ændring fra 2020 til 2026",
-    caption = "Kilde: Danmarks Statistik, NKHC021"
-  ) +
-  
-  theme_minimal(base_size = 12) +
-  
-  theme(
-    plot.title = element_text(
-      size = 15,
-      face = "bold",
-      hjust = 0.5,
-      margin = margin(b = 10)
-    ),
-    
-    plot.subtitle = element_text(
-      size = 11,
-      hjust = 0.5,
-      margin = margin(b = 35)
-    ),
-    
-    plot.title.position = "plot",
-    
-    axis.text.y = element_text(
-      size = 10
-    ),
-    
-    axis.text.x = element_text(
-      size = 10
-    ),
-    
-    axis.title.x = element_text(
-      size = 11,
-      face = "bold",
-      margin = margin(t = 12)
-    ),
-    
-    panel.grid.major.y = element_blank(),
-    panel.grid.minor = element_blank(),
-    
-    plot.caption = element_text(
-      size = 9,
-      hjust = 0,
-      margin = margin(t = 20)
-    ),
-    
-    plot.margin = margin(
-      t = 20,
-      r = 30,
-      b = 20,
-      l = 30
-    )
-  )
-
-
-
-
-#OGSÅ EKSTRA ANALYSE IKKE EN DEL AF OPGAVEN
-# ============================================================
 # DEL 8 – SAMMENLIGN 2025 MED ESTIMERET 2026
 # ============================================================
 
@@ -1123,7 +944,7 @@ ggplot(
     subtitle = "Forventet procentvis ændring i realt forbrug for de 15 forbrugsgrupper",
     x = NULL,
     y = "Ændring fra 2025 til 2026",
-    caption = "Kilde: Danmarks Statistik, NKHC021"
+    caption = "Kilde: Danmarks Statistik, NKHC021, Egne beregninger"
   ) +
   
   theme_minimal(base_size = 12) +
