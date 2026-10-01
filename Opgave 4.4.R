@@ -394,7 +394,7 @@ DI_1 <- lm(`CPA Fødevarer mv.` ~ DI_FTI, data = reg_data)
 
 DI_2 <- lm(`CPB Drikkevarer og tobak mv.` ~ DI_FTI, data = reg_data)
 
-DI_3 <- lm(`CP Beklædning og fodtøj` ~ DI_FTI, data = reg_data)
+DI_3 <- lm(`CPC Beklædning og fodtøj` ~ DI_FTI, data = reg_data)
 
 DI_4 <- lm(`CPD Boligbenyttelse` ~ DI_FTI, data = reg_data)
 
@@ -682,193 +682,6 @@ tabel
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-# GRAF 2: DI OG MEDICINFORBRUG
-# ---------------------------------------------------------
-
-ggplot(
-  medicin,
-  aes(x = tid)
-) +
-  
-  # Blå søjler = årlig realvækst i medicinforbruget
-  geom_col(
-    aes(
-      y = vaekst * 3,
-      fill = "Årlig realvækst i medicinforbruget (højre akse)"
-    ),
-    width = 0.75
-  ) +
-  
-  # Grå linje = DI's forbrugertillidsindikator
-  geom_line(
-    aes(
-      y = DI_FTI,
-      color = "DI's forbrugertillidsindikator"
-    ),
-    linewidth = 1.2
-  ) +
-  
-  # Nul-linje
-  geom_hline(
-    yintercept = 0,
-    color = "grey50",
-    linewidth = 0.5
-  ) +
-  
-  # -------------------------------------------------------
-# FARVER OG FORKLARING
-# -------------------------------------------------------
-
-scale_fill_manual(
-  values = c(
-    "Årlig realvækst i medicinforbruget (højre akse)" =
-      "deepskyblue3"
-  ),
-  name = NULL
-) +
-  
-  scale_color_manual(
-    values = c(
-      "DI's forbrugertillidsindikator" =
-        "grey40"
-    ),
-    name = NULL
-  ) +
-  
-  # -------------------------------------------------------
-# Y-AKSER
-# -------------------------------------------------------
-
-scale_y_continuous(
-  name = "Nettotal",
-  
-  sec.axis = sec_axis(
-    ~ . / 3,
-    name = "Pct."
-  )
-) +
-  
-  # -------------------------------------------------------
-# X-AKSE
-# -------------------------------------------------------
-
-scale_x_continuous(
-  breaks = seq(
-    1,
-    nrow(medicin),
-    by = 8
-  ),
-  
-  labels = medicin$aar[
-    seq(
-      1,
-      nrow(medicin),
-      by = 8
-    )
-  ]
-) +
-  
-  # -------------------------------------------------------
-# TITEL OG KILDE
-# -------------------------------------------------------
-
-labs(
-  title = "DI følger også medicinforbruget – men sammenhængen er svagere",
-  subtitle = "Forbrugertillid og årlig realvækst i medicin og lægeudgifter, 2000 Q1–2026 Q2",
-  x = NULL,
-  caption = "Kilde: Danmarks Statistik, NKHC021 og FORV1"
-) +
-  
-  # -------------------------------------------------------
-# DESIGN
-# -------------------------------------------------------
-
-theme_minimal(base_size = 12) +
-  
-  theme(
-    
-    # Titel
-    plot.title = element_text(
-      size = 15,
-      face = "bold",
-      hjust = 0.5,
-      margin = margin(b = 8)
-    ),
-    
-    # Undertitel
-    plot.subtitle = element_text(
-      size = 11,
-      hjust = 0.5,
-      margin = margin(b = 25)
-    ),
-    
-    # Y-akser
-    axis.title.y = element_text(
-      size = 11,
-      face = "bold"
-    ),
-    
-    axis.title.y.right = element_text(
-      size = 11,
-      face = "bold"
-    ),
-    
-    # Årstal
-    axis.text.x = element_text(
-      size = 9
-    ),
-    
-    # Fjern små gitterlinjer
-    panel.grid.minor = element_blank(),
-    
-    # Forklaring nederst
-    legend.position = "bottom",
-    legend.justification = "left",
-    legend.box = "vertical",
-    
-    legend.text = element_text(
-      size = 10
-    ),
-    
-    legend.margin = margin(
-      t = 10
-    ),
-    
-    # Kilde
-    plot.caption = element_text(
-      size = 9,
-      hjust = 0,
-      margin = margin(t = 15)
-    ),
-    
-    # Luft omkring hele grafen
-    plot.margin = margin(
-      20,
-      30,
-      20,
-      30
-    )
-  )
-
-
-
-
-
-
 #GRAF MEDICIN OG LÆGEUDGIFTER
 
 #BEREGNE ÅRLIGE REALVÆKST FØRST
@@ -1082,7 +895,7 @@ labs(
   title = "DST viser den stærkeste sammenhæng med medicinforbruget",
   subtitle = "Forbrugertillid og årlig realvækst i medicin og lægeudgifter, 2000 Q1–2026 Q2",
   x = NULL,
-  caption = "Kilde: Danmarks Statistik, NKHC021 og FORV1"
+  caption = "Kilde: Danmarks Statistik, NKHC021 og FORV1, Egne beregninger"
 ) +
   
   # -------------------------------------------------------
@@ -1260,7 +1073,7 @@ labs(
   title = "DST følger medicinforbruget tættere end DI",
   subtitle = "DST og DI sammenholdt med årlig realvækst i medicin og lægeudgifter, 2000 Q1–2026 Q2",
   x = NULL,
-  caption = "Kilde: Danmarks Statistik, NKHC021 og FORV1"
+  caption = "Kilde: Danmarks Statistik, NKHC021 og FORV1, Egne beregninger"
 ) +
   
   # ---------------------------------------------------------
@@ -1448,7 +1261,7 @@ ggplot(
     title = "DST viser ingen signifikant sammenhæng med drift og transport",
     subtitle = "Forbrugertillid og årlig realvækst i drift af køretøjer og transporttjenester",
     x = NULL,
-    caption = "Kilde: Danmarks Statistik, NKHC021 og FORV1"
+    caption = "Kilde: Danmarks Statistik, NKHC021 og FORV1, Egne beregninger"
   ) +
   
   theme_minimal(base_size = 12) +
@@ -1561,7 +1374,7 @@ ggplot(
     title = "DI viser heller ingen signifikant sammenhæng med drift og transport",
     subtitle = "Forbrugertillid og årlig realvækst i drift af køretøjer og transporttjenester",
     x = NULL,
-    caption = "Kilde: Danmarks Statistik, NKHC021 og FORV1"
+    caption = "Kilde: Danmarks Statistik, NKHC021 og FORV1, Egne beregninger"
   ) +
   
   theme_minimal(base_size = 12) +
@@ -1686,7 +1499,7 @@ ggplot(
     title = "Hverken DST eller DI viser en signifikant sammenhæng med drift og transport",
     subtitle = "DST og DI sammenholdt med årlig realvækst i drift af køretøjer og transporttjenester",
     x = NULL,
-    caption = "Kilde: Danmarks Statistik, NKHC021 og FORV1"
+    caption = "Kilde: Danmarks Statistik, NKHC021 og FORV1, Egne beregninger"
   ) +
   
   theme_minimal(base_size = 12) +
@@ -2130,7 +1943,7 @@ ggplot(graf_DST, aes(x = tid)) +
     title = "DST og medicinforbruget udvikler sig forskelligt frem mod udgangen af 2026",
     subtitle = "Årlig realvækst i medicin og lægeudgifter sammenholdt med DST's forbrugertillid",
     x = NULL,
-    caption = "Kilde: Danmarks Statistik, NKHC021 og FORV1. Q3-Q4 2026 er modelbaserede estimater."
+    caption = "Kilde: Danmarks Statistik, NKHC021 og FORV1, Egne beregninger, Q3 + Q4 er modelbaseret estimater."
   ) +
   
   theme_minimal(base_size = 12) +
@@ -2208,7 +2021,7 @@ ggplot(graf_DI, aes(x = tid)) +
   
   scale_color_manual(
     values = c(
-      "DI's forbrugertillidsindikator" = "grey30"
+      "DI's forbrugertillidsindikator" = "orange2"
     ),
     name = NULL
   ) +
@@ -2232,7 +2045,7 @@ ggplot(graf_DI, aes(x = tid)) +
     title = "DI forbliver negativ, mens medicinforbruget ventes at holde niveauet",
     subtitle = "Årlig realvækst i medicin og lægeudgifter sammenholdt med DI's forbrugertillid",
     x = NULL,
-    caption = "Kilde: Danmarks Statistik, NKHC021 og DI. Q3-Q4 2026 er modelbaserede estimater."
+    caption = "Kilde: Danmarks Statistik, NKHC021 og DI, Egne beregninger, Q3-Q4 2026 er modelbaserede estimater."
   ) +
   
   theme_minimal(base_size = 12) +
