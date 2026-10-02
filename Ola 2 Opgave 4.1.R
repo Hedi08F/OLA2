@@ -1,16 +1,8 @@
-# ============================================================
 # OPGAVE 4.1 – ILLUSTRATION AF FORBRUGERTILLID
 
-
-
-# ============================================================
 # DEL 1 – HENT DATA FRA DANMARKS STATISTIK
-# ============================================================
 
-
-# ------------------------------------------------------------
 # 1. INDLÆS PAKKER
-# ------------------------------------------------------------
 
 # dkstat bruges til at hente data direkte fra Danmarks Statistik.
 # tidyverse bruges til databehandling.
@@ -21,10 +13,7 @@ library(tidyverse)
 library(ggplot2)
 
 
-# ------------------------------------------------------------
 # 2. HENT METADATA
-# ------------------------------------------------------------
-
 # Før vi henter selve dataene, undersøger vi metadata
 # for tabellen FORV1.
 #
@@ -39,9 +28,7 @@ Ftillid_meta <- dst_meta(
 Ftillid_meta$variables
 
 
-# ------------------------------------------------------------
 # 3. LAV QUERY
-# ------------------------------------------------------------
 
 # Vi laver en query, der bestemmer hvilke data,
 # vi vil hente fra FORV1.
@@ -61,9 +48,7 @@ Ftillid_query <- list(
 )
 
 
-# ------------------------------------------------------------
 # 4. HENT DATA
-# ------------------------------------------------------------
 
 # Nu henter vi data direkte fra Danmarks Statistik.
 
@@ -73,15 +58,9 @@ Ftillid <- dst_get_data(
   lang = "da"
 )
 
-
-# ============================================================
 # DEL 2 – UNDERSØG OG KLARGØR DATA
-# ============================================================
 
-
-# ------------------------------------------------------------
 # 5. UNDERSØG DATASÆTTET
-# ------------------------------------------------------------
 
 # Før vi begynder analysen, undersøger vi datasættets
 # struktur og indhold.
@@ -98,9 +77,7 @@ names(Ftillid)
 unique(Ftillid$INDIKATOR)
 
 
-# ------------------------------------------------------------
 # 6. OMDØB KOLONNER
-# ------------------------------------------------------------
 
 # Vi giver kolonnerne kortere og mere overskuelige navne,
 # så de bliver lettere at arbejde med.
@@ -117,13 +94,9 @@ Ftillid <- Ftillid %>%
 
 unique(Ftillid$indikator)
 
-
-# ------------------------------------------------------------
 # 7. GØR VÆRDI NUMERISK
-# ------------------------------------------------------------
 
 # Vi sikrer, at vaerdi er numerisk.
-#
 # Det er nødvendigt, fordi vi senere skal beregne
 # gennemsnit, maksimum og minimum.
 
@@ -132,10 +105,7 @@ Ftillid <- Ftillid %>%
     vaerdi = as.numeric(vaerdi)
   )
 
-
-# ------------------------------------------------------------
 # 8. KONTROLLER NA-VÆRDIER
-# ------------------------------------------------------------
 
 # Vi undersøger, om der findes manglende observationer.
 
@@ -148,15 +118,9 @@ Ftillid[
   which(is.na(Ftillid$vaerdi)),
 ]
 
-
-# ============================================================
 # DEL 3 – VÆLG FORBRUGERTILLIDSINDIKATOREN
-# ============================================================
 
-
-# ------------------------------------------------------------
 # 9. VÆLG KUN DST'S FORBRUGERTILLIDSINDIKATOR
-# ------------------------------------------------------------
 
 # FORV1 indeholder flere forskellige spørgsmål og indikatorer.
 #
@@ -177,22 +141,13 @@ nrow(FTI)
 
 summary(FTI)
 
-
-# ============================================================
 # DEL 4 – KLARGØR TIDSVARIABLEN
-# ============================================================
 
-
-# ------------------------------------------------------------
 # 10. LAV ÅR OG MÅNED
-# ------------------------------------------------------------
-
 # FORV1 indeholder månedlige observationer.
-#
 # Derfor opdeler vi tidsvariablen i:
 # - år
 # - måned
-#
 # Det gør det muligt bagefter at samle månederne
 # i kvartaler.
 
@@ -206,13 +161,8 @@ FTI <- FTI %>%
     mdr = as.numeric(substr(maaned, 6, 7))
   )
 
-
-# ------------------------------------------------------------
 # 11. BEHOLD DATA FRA JANUAR 1996 TIL I DAG
-# ------------------------------------------------------------
-
 # Opgaven kræver data fra januar 1996 til i dag.
-#
 # Derfor fjerner vi eventuelle observationer før 1996.
 
 FTI <- FTI %>%
@@ -220,11 +170,7 @@ FTI <- FTI %>%
     aar >= 1996
   )
 
-
-# ------------------------------------------------------------
 # 12. KONTROLLER DE SENESTE DATA
-# ------------------------------------------------------------
-
 # Vi undersøger 2026 særskilt for at kontrollere,
 # hvilke af de seneste måneder der er tilgængelige.
 
@@ -233,18 +179,9 @@ FTI %>%
     aar == 2026
   )
 
-
-# ============================================================
 # DEL 5 – OMREGN MÅNEDSDATA TIL KVARTALER
-# ============================================================
-
-
-# ------------------------------------------------------------
 # 13. INDDEL MÅNEDERNE I KVARTALER
-# ------------------------------------------------------------
-
 # Vi omregner månederne til kvartaler:
-#
 # Januar – marts       = Q1
 # April – juni         = Q2
 # Juli – september     = Q3
@@ -263,11 +200,7 @@ FTI <- FTI %>%
     )
   )
 
-
-# ------------------------------------------------------------
 # 14. KONTROLLER ANTAL MÅNEDER PR. KVARTAL
-# ------------------------------------------------------------
-
 # Et helt kvartal skal bestå af tre måneder.
 #
 # Vi tæller derfor, hvor mange observationer der findes
@@ -296,10 +229,7 @@ Kontrol %>%
     aar == 2026
   )
 
-
-# ------------------------------------------------------------
 # 15. BEREGN GENNEMSNIT FOR HVERT KVARTAL
-# ------------------------------------------------------------
 
 # Forbrugertilliden offentliggøres månedligt.
 #
@@ -326,13 +256,8 @@ FTI_kvartal <- FTI %>%
 
 FTI_kvartal
 
-
-# ------------------------------------------------------------
 # 16. BEHOLD KUN HELE KVARTALER
-# ------------------------------------------------------------
-
 # Vi vil kun sammenligne færdige kvartaler.
-#
 # Derfor beholder vi kun kvartaler med alle tre
 # månedlige observationer.
 
@@ -341,15 +266,8 @@ FTI_kvartal <- FTI_kvartal %>%
     antal == 3
   )
 
-
-# ============================================================
 # DEL 6 – FIND MEST OG MINDST OPTIMISTISKE KVARTAL
-# ============================================================
-
-
-# ------------------------------------------------------------
 # 17. FIND DET MEST OPTIMISTISKE KVARTAL
-# ------------------------------------------------------------
 
 # Den højeste værdi for forbrugertillidsindikatoren
 # viser det kvartal, hvor danskerne var mest optimistiske.
@@ -371,10 +289,7 @@ mest <- FTI_kvartal[
 
 mest
 
-
-# ------------------------------------------------------------
 # 18. FIND DET MINDST OPTIMISTISKE KVARTAL
-# ------------------------------------------------------------
 
 # Den laveste værdi viser det kvartal,
 # hvor danskerne var mindst optimistiske.
@@ -396,10 +311,7 @@ mindst <- FTI_kvartal[
 
 mindst
 
-
-# ------------------------------------------------------------
 # 19. LAV TIDSVARIABEL TIL GRAFERNE
-# ------------------------------------------------------------
 
 # For at placere kvartalerne korrekt på x-aksen
 # laver vi én samlet tidsvariabel.
@@ -436,15 +348,10 @@ mindst <- FTI_kvartal[
   ),
 ]
 
-
-# ============================================================
 # DEL 7 – GRAFISK ILLUSTRATION AF FORBRUGERTILLIDEN
-# ============================================================
 
 
-# ============================================================
 # GRAF 1 – TYDELIG VISUALISERING MED BLÅ LINJE
-# ============================================================
 
 
 ggplot(
