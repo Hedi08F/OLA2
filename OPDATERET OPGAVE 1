@@ -119,7 +119,9 @@ library(ggplot2)
 
 bolig_plot <- bolig_merge %>%
   filter(!is.na(bycat)) %>%
+  count(bycat) %>%
   mutate(
+    procent = n / sum(n) * 100,
     bycat = factor(
       bycat,
       levels = c(
@@ -132,12 +134,16 @@ bolig_plot <- bolig_merge %>%
     )
   )
 
-ggplot(bolig_plot, aes(x = bycat, fill = bycat)) +
-  geom_bar() +
+ggplot(bolig_plot, aes(x = bycat, y = procent, fill = bycat)) +
+  geom_col() +
+  geom_text(
+    aes(label = paste0(round(procent, 1), "%")),
+    vjust = -0.5
+  ) +
   labs(
-    title = "Antal boliger fordelt på bykategori",
+    title = "Boliger fordelt på bykategori",
     x = "Bykategori",
-    y = "Antal boliger",
+    y = "Andel af boliger (%)",
     fill = "Bykategori"
   ) +
   theme_minimal()
