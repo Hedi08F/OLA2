@@ -1,7 +1,4 @@
-# ============================================================
 # Opgave 3.3 – RSS og TSS
-# ============================================================
-
 # RSS = summen af de kvadrerede residualer.
 # Residualerne er allerede beregnet i opgave 3.2.
 
@@ -22,10 +19,7 @@ RSS_DI
 RSS_DST
 TSS
 
-
-# ------------------------------------------------------------
 # Eksempel på beregningen
-# ------------------------------------------------------------
 
 # Beregn de kvadrerede residualer for hvert kvartal.
 beregning_3_3 <- data_hush %>%
