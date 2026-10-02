@@ -1,6 +1,4 @@
 # OPGAVE 4.3 – HUSHOLDNINGERNES FORBRUG
-# ============================================================
-
 
 library(dkstat)
 library(tidyverse)
@@ -12,10 +10,7 @@ library(ggplot2)
 # DEL 1 – HENT OG KLARGØR DATA
 
 
-
-# ------------------------------------------------------------
 # 1. HENT METADATA
-# ------------------------------------------------------------
 
 # Vi starter med at undersøge metadata for tabellen NKHC021.
 # Tabellen indeholder husholdningernes forbrug fordelt på
@@ -26,9 +21,7 @@ meta <- dst_meta("NKHC021")
 meta
 
 
-# ------------------------------------------------------------
 # 2. HENT DATA FRA DANMARKS STATISTIK
-# ------------------------------------------------------------
 
 # "*" betyder, at vi henter alle tilgængelige observationer.
 # På den måde får vi hele tidsperioden frem til de seneste
@@ -42,10 +35,7 @@ forbrug_raw <- dst_get_data(
   Tid = "*"
 )
 
-
-# ------------------------------------------------------------
 # 3. UNDERSØG DATASÆTTET
-# ------------------------------------------------------------
 
 # Se de første observationer.
 head(forbrug_raw)
@@ -59,10 +49,7 @@ tail(forbrug_raw)
 # Undersøg datasættets struktur.
 str(forbrug_raw)
 
-
-# ------------------------------------------------------------
 # 4. OMDØB KOLONNER
-# ------------------------------------------------------------
 
 # Vi giver kolonnerne mere overskuelige danske navne.
 
@@ -79,9 +66,7 @@ head(forbrug_raw)
 names(forbrug_raw)
 
 
-# ------------------------------------------------------------
 # 5. UNDERSØG NA-VÆRDIER
-# ------------------------------------------------------------
 
 # Se antal NA-værdier i hver kolonne.
 colSums(is.na(forbrug_raw))
@@ -93,10 +78,7 @@ sum(is.na(forbrug_raw$Værdi))
 forbrug_raw %>%
   filter(is.na(Værdi))
 
-
-# ------------------------------------------------------------
 # 6. UNDERSØG DUBLETTER
-# ------------------------------------------------------------
 
 # Undersøg om datasættet indeholder identiske observationer.
 sum(duplicated(forbrug_raw))
@@ -106,9 +88,8 @@ forbrug_raw %>%
   filter(duplicated(forbrug_raw))
 
 
-# ------------------------------------------------------------
+
 # 7. RENS DATA
-# ------------------------------------------------------------
 
 # Vi opretter et nyt datasæt "forbrug".
 # Her fjerner vi identiske dubletter og observationer,
@@ -118,15 +99,9 @@ forbrug <- forbrug_raw %>%
   distinct() %>%
   filter(!is.na(Værdi))
 
-
-# ============================================================
 # DEL 2 – KLARGØR TID OG FORBRUGSGRUPPER
-# ============================================================
 
-
-# ------------------------------------------------------------
 # 8. LAV ÅR
-# ------------------------------------------------------------
 
 # Vi laver først en variabel for år ud fra Tid.
 
@@ -135,10 +110,7 @@ forbrug <- forbrug %>%
     aar = as.numeric(substr(Tid, 1, 4))
   )
 
-
-# ------------------------------------------------------------
 # 9. FJERN "I ALT"
-# ------------------------------------------------------------
 
 # "CPT I alt" viser det samlede forbrug.
 # Det er ikke en selvstændig forbrugsgruppe og fjernes derfor,
@@ -149,11 +121,7 @@ forbrug <- forbrug %>%
     Formål != "CPT I alt"
   )
 
-
-# ------------------------------------------------------------
 # 10. KONTROLLER DATA
-# ------------------------------------------------------------
-
 # Se hvilke forbrugsgrupper vi har.
 unique(forbrug$Formål)
 
@@ -178,9 +146,7 @@ unique(forbrug$Sæson)
 unique(forbrug$aar)
 
 
-# ------------------------------------------------------------
 # 11. UNDERSØG TIDSVARIABLEN
-# ------------------------------------------------------------
 
 # Vi undersøger hvordan dkstat har indlæst Tid.
 
@@ -188,10 +154,8 @@ head(forbrug$Tid, 20)
 
 unique(forbrug$Tid)
 
-
-# ------------------------------------------------------------
 # 12. LAV ÅR, MÅNED OG KVARTAL
-# ------------------------------------------------------------
+
 
 # dkstat returnerer Tid som datoer, fx:
 #
@@ -237,21 +201,14 @@ forbrug %>%
   select(Tid, mdr, kvartal) %>%
   distinct()
 
-
-# ============================================================
 # DEL 3 – HVAD BRUGTE DANSKERNE FLEST PENGE PÅ?
-# ============================================================
 
 
-# ------------------------------------------------------------
 # 13. SAMLET FORBRUG I 2022
-# ------------------------------------------------------------
 
 # Her bruger vi:
-#
 # - Løbende priser
 # - Ikke sæsonkorrigerede værdier
-#
 # Løbende priser bruges, fordi vi undersøger hvor mange penge
 # danskerne faktisk brugte på de forskellige forbrugsgrupper.
 
@@ -291,13 +248,10 @@ forbrug_2022_sum
 head(forbrug_2022_sum, 1)
 
 
-# ------------------------------------------------------------
 # 14. FAKTISK FORBRUG I 2026
-# ------------------------------------------------------------
 
 # I 2026 har vi indtil videre faktiske observationer
 # for Q1 og Q2.
-#
 # Vi bruger igen løbende priser og ikke-sæsonkorrigerede
 # værdier, fordi vi undersøger det faktiske pengeforbrug.
 
@@ -332,19 +286,12 @@ forbrug_2026_sum
 # Vis gruppen med det største forbrug.
 head(forbrug_2026_sum, 1)
 
-
-# ============================================================
 # DEL 4 – SAMMENLIGN 2022 MED 2026
-# ============================================================
 
-
-# ------------------------------------------------------------
 # 15. HENT Q1-Q2 FOR BEGGE ÅR
-# ------------------------------------------------------------
 
 # Da 2026 kun har faktiske data for Q1 og Q2, sammenligner
 # vi med de samme kvartaler i 2022.
-#
 # Dermed sammenligner vi samme periode i begge år.
 
 graf_data <- forbrug %>%
@@ -356,9 +303,7 @@ graf_data <- forbrug %>%
   )
 
 
-# ------------------------------------------------------------
 # 16. BEREGN SAMLET FORBRUG FOR Q1-Q2
-# ------------------------------------------------------------
 
 graf_data <- graf_data %>%
   group_by(Formål, aar) %>%
@@ -378,9 +323,7 @@ graf_data <- graf_data %>%
   )
 
 
-# ------------------------------------------------------------
 # 17. GRAF – 2022 SAMMENLIGNET MED 2026
-# ------------------------------------------------------------
 
 ggplot(
   graf_data,
@@ -468,21 +411,13 @@ ggplot(
   )
 
 
-# ============================================================
 # DEL 5 – REAL UDVIKLING I FORBRUGET FRA 2020 TIL 2026
-# ============================================================
 
-
-# ------------------------------------------------------------
 # 18. VÆLG DATA TIL REAL UDVIKLING
-# ------------------------------------------------------------
-
 # Vi undersøger hvordan det reale forbrug har udviklet sig.
-#
 # Derfor bruger vi:
 # - 2020-priser, kædede værdier
 # - Sæsonkorrigerede værdier
-#
 # Vi bruger alle tilgængelige kvartaler.
 # For 2020 har vi Q1-Q4.
 # For 2026 har vi data til og med Q2.
@@ -495,9 +430,7 @@ forbrug_2020_2026 <- forbrug %>%
   )
 
 
-# ------------------------------------------------------------
 # 19. BEREGN GENNEMSNIT FOR 2020 OG 2026
-# ------------------------------------------------------------
 
 # Kædede værdier er ikke additive.
 # Derfor lægger vi ikke kvartalerne sammen.
@@ -515,10 +448,7 @@ forbrug_aar <- forbrug_2020_2026 %>%
     aar
   )
 
-
-# ------------------------------------------------------------
 # 20. BEREGN PROCENTVIS ÆNDRING
-# ------------------------------------------------------------
 
 # Beregn hvor meget hver forbrugsgruppe er steget
 # eller faldet fra 2020 til 2026.
@@ -547,10 +477,7 @@ vaekst_2020_2026
 
 head(vaekst_2020_2026, 1)
 
-
-# ------------------------------------------------------------
 # 21. GRAF – REAL UDVIKLING 2020-2026
-# ------------------------------------------------------------
 
 vaekst_graf <- vaekst_2020_2026 %>%
   mutate(
@@ -654,25 +581,16 @@ ggplot(
     )
   )
 
-
-# ============================================================
 # DEL 6 – EKSTRA ANALYSE: FORUDSIG Q3 OG Q4 2026
-# ============================================================
 
-
-# ------------------------------------------------------------
 # 22. KLARGØR DATA TIL LINEÆR REGRESSION
-# ------------------------------------------------------------
 
 # Til prognosen bruger vi:
-#
 # - Kædede værdier
 # - Sæsonkorrigerede data
 # - Hele tidsperioden fra 1990 og frem
-#
 # For hver forbrugsgruppe laver vi en tidsvariabel:
 # 1, 2, 3, 4 ... osv.
-#
 # Den bruges som X-variabel i den lineære regression.
 
 model_data <- forbrug %>%
@@ -702,16 +620,11 @@ model_data
 
 
 #EKSTA ANALYSE IKKE EN DEL AF OPGAVEN
-
-# ------------------------------------------------------------
 # 23. FORUDSIG Q3 OG Q4 2026
-# ------------------------------------------------------------
 
 # Vi laver én simpel lineær regression for hver forbrugsgruppe:
-#
 # Værdi = Y
 # tid = X
-#
 # Modellen bruges derefter til at forudsige de næste
 # to tidspunkter, som svarer til Q3 og Q4 2026.
 
@@ -763,9 +676,7 @@ prognose_2026
 nrow(prognose_2026)
 
 
-# ------------------------------------------------------------
 # 24. SE Q3 OG Q4 HVER FOR SIG
-# ------------------------------------------------------------
 
 Q3_2026 <- prognose_2026 %>%
   filter(
@@ -782,10 +693,7 @@ Q4_2026 <- prognose_2026 %>%
 
 Q4_2026
 
-
-# ------------------------------------------------------------
 # 25. HENT FAKTISKE Q1 OG Q2 2026
-# ------------------------------------------------------------
 
 # Q1 og Q2 er faktiske observationer fra DST.
 # Q3 og Q4 er derimod modelestimater.
@@ -808,9 +716,8 @@ faktisk_2026 <- forbrug %>%
 faktisk_2026
 
 
-# ------------------------------------------------------------
+
 # 26. LAV ET SAMLET ESTIMAT FOR HELE 2026
-# ------------------------------------------------------------
 
 # Vi kombinerer:
 #
@@ -834,14 +741,9 @@ hele_2026
 #EKSTRA ANALYSE IKKE EN DEL AF OPGAVEN
 
 
-# ============================================================
 # DEL 8 – SAMMENLIGN 2025 MED ESTIMERET 2026
-# ============================================================
 
-
-# ------------------------------------------------------------
 # 31. BEREGN GENNEMSNIT FOR 2025
-# ------------------------------------------------------------
 
 gennemsnit_2025 <- forbrug %>%
   filter(
@@ -858,10 +760,7 @@ gennemsnit_2025 <- forbrug %>%
 
 gennemsnit_2025
 
-
-# ------------------------------------------------------------
 # 32. BEREGN ÆNDRING FRA 2025 TIL ESTIMERET 2026
-# ------------------------------------------------------------
 
 sammenligning_2025_2026 <- gennemsnit_2025 %>%
   
@@ -883,9 +782,8 @@ sammenligning_2025_2026 <- gennemsnit_2025 %>%
 sammenligning_2025_2026
 
 
-# ------------------------------------------------------------
 # 33. GRAF – 2025 SAMMENLIGNET MED ESTIMERET 2026
-# ------------------------------------------------------------
+
 
 graf_2025_2026 <- sammenligning_2025_2026 %>%
   mutate(
