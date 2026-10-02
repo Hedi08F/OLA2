@@ -1,18 +1,15 @@
-
 # OLA2 – Opgave 2.1
 # Forbrugertillidsindikatorer og forbrugsvækst
 
 # Formålet er: 
-# 1) Genskabe DI's forbrugertillidsindikator (DI-FTI)
-# som beskrevet i Baum (2016).
+# 1) Genskabe DI's forbrugertillidsindikator (DI-FTI) som beskrevet i DI(2016).
 # 2) Kontrollere metoden på perioden 2000K1-2016K2.
 # 3) Opdatere analysen med de nyeste tilgængelige data.
 # 4) Sammenligne DI-FTI og DST-FTI ved hjælp af
 # korrelation og forklaringsgrad (R²).
 # FORV1 indeholder nu data til og med september 2026,
 # så forbrugertilliden kan beregnes for hele 2026K3.
-# Den faktiske forbrugsvækst er dog kun tilgængelig
-# til og med 2026K2.
+# Den faktiske forbrugsvækst er dog kun tilgængelig til og med 2026K2.
 # Derfor går regressionsanalysen i Opgave 2.1
 # fortsat kun til og med 2026K2.
 
@@ -46,7 +43,6 @@ valgte <- forv_meta$values$INDIKATOR[forv_meta$values$INDIKATOR$id %in% di_koder
 
 print(valgte)
 
-
 # 3. Hent forbrugertillidsdata fra FORV1
 
 # Hent alle tilgængelige måneder.
@@ -61,7 +57,7 @@ print(max(forv_raw$TID))
 
 # 4. Afgræns forbrugertillidsdata
 
-# Baum-analysen starter i 2000K1.
+# DI-analysen starter i 2000K1.
 # FORV1 indeholder nu juli, august og september 2026,
 # så 2026K3 er et komplet kvartal.
 
@@ -79,7 +75,6 @@ print(table(forv_periode$INDIKATOR))
 
 stopifnot(!anyNA(forv_periode$value),!anyDuplicated(
     forv_periode[, c("INDIKATOR", "TID")] ))
-
 
 # 5. Omregn månedlige data til kvartaler
 
@@ -103,7 +98,6 @@ stopifnot(all(antal_måneder == 3))
 forv_kvartal <- aggregate(
   value ~ INDIKATOR + kvartal,data = forv_periode,FUN = mean)
 
-
 # 6. Giv indikatorerne korte navne
 
 # Udtræk F-koden fra teksten.
@@ -124,7 +118,6 @@ stopifnot(!anyNA(forv_kvartal$navn))
 # Fra lang til bred:
 # én række pr. kvartal.
 
-
 tillid <- tidyr::pivot_wider(
   forv_kvartal,
   id_cols = kvartal,
@@ -137,7 +130,6 @@ tillid <- tillid[order(tillid$kvartal),]
 
 print(tail(tillid))
 print(nrow(tillid))
-
 
 # 7. Beregn DI's forbrugertillidsindikator
 
@@ -157,7 +149,7 @@ print(tail(tillid[, c("kvartal","di_fti","dst_fti")]))
 
 # Vi henter to serier:
 # 1) Privatforbrug
-# Bruges i Opgave 2.1 til at følge Baum-analysen.
+# Bruges i Opgave 2.1 til at følge DI-analysen.
 # 2) Husholdningernes forbrugsudgifter
 # Bruges senere i Opgave 2.2 og Opgave 3.
 # Vi anvender:
@@ -181,7 +173,6 @@ hush_raw <- hent_forbrug(
 
 print(max(privat_raw$TID))
 print(max(hush_raw$TID))
-
 
 # 9. Beregn kvartalsvis årlig realvækst
 
@@ -251,7 +242,7 @@ saml <- function(tillid, forbrug)
 
 # 11. Definér analyseperioderne
 
-# Baum-kontrol:
+# DI-kontrol:
 # 2000K1-2016K2.
 
 kontrol <- subset(
@@ -297,8 +288,6 @@ print(
 # data_hush = 106
 # Både data_privat og data_hush slutter ved 2026K2.
 
-
-
 # 12. Estimér DI- og DST-modellerne
 
 model_di_privat <- lm(
@@ -340,33 +329,24 @@ sammenlign <- function(df, indikator) {
   )
 }
 
-
-# 14. Figur 1 – Baum-kontrol 2000K1-2016K2
-
-
-x <- seq_len(
-  nrow(kontrol)
-)
-
-gamle_indstillinger <- par(
-  no.readonly = TRUE
-)
+# 14. Figur 1 – DI-kontrol 2000K1-2016K2
 
 par(
-  mar = c(5, 4.5, 4, 4.5)
+  mar = c(8, 5, 4, 5),
+  cex.main = 1,
+  cex.lab = 1,
+  cex.axis = 0.85
 )
 
-# Forbrugsvækst.
+x <- seq_len(nrow(kontrol))
 
+# Søjler: årlig realvækst i privatforbruget
 plot(
   x,
   kontrol$vækst,
   type = "n",
   ylim = c(-8, 8),
-  xlim = c(
-    0.5,
-    nrow(kontrol) + 0.5
-  ),
+  xlim = c(0.5, nrow(kontrol) + 0.5),
   axes = FALSE,
   xlab = "",
   ylab = ""
@@ -383,9 +363,7 @@ rect(
 
 axis(
   side = 4,
-  at = c(
-    -8, -5, -3, 0, 3, 5, 8
-  )
+  at = c(-8, -5, -3, 0, 3, 5, 8)
 )
 
 mtext(
@@ -394,11 +372,8 @@ mtext(
   line = 2.5
 )
 
-# DI-FTI.
-
-par(
-  new = TRUE
-)
+# Linje: DI-FTI
+par(new = TRUE)
 
 plot(
   x,
@@ -407,10 +382,7 @@ plot(
   lwd = 2,
   col = "grey40",
   ylim = c(-25, 25),
-  xlim = c(
-    0.5,
-    nrow(kontrol) + 0.5
-  ),
+  xlim = c(0.5, nrow(kontrol) + 0.5),
   axes = FALSE,
   xlab = "",
   ylab = ""
@@ -418,9 +390,7 @@ plot(
 
 axis(
   side = 2,
-  at = c(
-    -25, -17, -8, 0, 8, 17, 25
-  )
+  at = c(-25, -17, -8, 0, 8, 17, 25)
 )
 
 mtext(
@@ -435,98 +405,71 @@ abline(
   lwd = 1
 )
 
-# År på x-aksen.
-
+# År på x-aksen
 år <- 2000:2016
 
 år_position <- match(
-  paste0(
-    år,
-    "K1"
-  ),
+  paste0(år, "K1"),
   kontrol$kvartal
 )
 
-gyldig <- !is.na(
-  år_position
-)
+gyldig <- !is.na(år_position)
 
 axis(
   side = 1,
   at = år_position[gyldig],
-  labels = sprintf(
-    "%02d",
-    år[gyldig] %% 100
-  ),
+  labels = sprintf("%02d", år[gyldig] %% 100),
   cex.axis = 0.8
 )
 
 title(
-  main =
-    "DI's forbrugertillidsindikator og privatforbruget, 2000K1-2016K2",
-  cex.main = 0.95
+  main = "DI's forbrugertillidsindikator og privatforbruget, 2000K1-2016K2"
+)
+
+mtext(
+  "Kontrol af DI-analysen fra 2016",
+  side = 3,
+  line = 0.4,
+  adj = 0,
+  cex = 0.75
 )
 
 legend(
-  "bottomleft",
-  inset = c(0, -0.25),
+  "bottom",
+  inset = c(0, -0.30),
   legend = c(
     "DI's forbrugertillidsindikator",
     "Årlig realvækst i privatforbruget (højre akse)"
   ),
-  col = c(
-    "grey40",
-    "deepskyblue3"
-  ),
-  lty = c(
-    1,
-    NA
-  ),
-  lwd = c(
-    2,
-    NA
-  ),
-  pch = c(
-    NA,
-    15
-  ),
-  pt.cex = 1.3,
+  col = c("grey40", "deepskyblue3"),
+  lty = c(1, NA),
+  lwd = c(2, NA),
+  pch = c(NA, 15),
+  pt.cex = 1.2,
+  horiz = TRUE,
   bty = "n",
   xpd = TRUE,
   cex = 0.75
 )
 
-par(
-  gamle_indstillinger
-)
-
-
-
-# 15. Figur 2 – Opdateret analyse til 2026K2
-
-x_privat <- seq_len(
-  nrow(data_privat)
-)
-
-gamle_indstillinger <- par(
-  no.readonly = TRUE
-)
+# 15. Figur 2 – Opdateret DI-analyse 2000K1-2026K2
 
 par(
-  mar = c(5, 4.5, 4, 4.5)
+  mar = c(8, 5, 4, 5),
+  cex.main = 1,
+  cex.lab = 1,
+  cex.axis = 0.85
 )
 
-# Forbrugsvækst.
+x_privat <- seq_len(nrow(data_privat))
 
+# Søjler: årlig realvækst i privatforbruget
 plot(
   x_privat,
   data_privat$vækst,
   type = "n",
   ylim = c(-10, 10),
-  xlim = c(
-    0.5,
-    nrow(data_privat) + 0.5
-  ),
+  xlim = c(0.5, nrow(data_privat) + 0.5),
   axes = FALSE,
   xlab = "",
   ylab = ""
@@ -543,9 +486,7 @@ rect(
 
 axis(
   side = 4,
-  at = c(
-    -10, -5, 0, 5, 10
-  )
+  at = c(-10, -5, 0, 5, 10)
 )
 
 mtext(
@@ -554,11 +495,8 @@ mtext(
   line = 2.5
 )
 
-# DI-FTI.
-
-par(
-  new = TRUE
-)
+# Linje: DI-FTI
+par(new = TRUE)
 
 plot(
   x_privat,
@@ -567,10 +505,7 @@ plot(
   lwd = 2,
   col = "grey40",
   ylim = c(-40, 25),
-  xlim = c(
-    0.5,
-    nrow(data_privat) + 0.5
-  ),
+  xlim = c(0.5, nrow(data_privat) + 0.5),
   axes = FALSE,
   xlab = "",
   ylab = ""
@@ -578,9 +513,7 @@ plot(
 
 axis(
   side = 2,
-  at = c(
-    -40, -30, -20, -10, 0, 10, 20
-  )
+  at = c(-40, -30, -20, -10, 0, 10, 20)
 )
 
 mtext(
@@ -595,145 +528,142 @@ abline(
   lwd = 1
 )
 
+# År på x-aksen
 år_opdateret <- 2000:2026
 
 år_position_opdateret <- match(
-  paste0(
-    år_opdateret,
-    "K1"
-  ),
+  paste0(år_opdateret, "K1"),
   data_privat$kvartal
 )
 
-gyldig_opdateret <- !is.na(
-  år_position_opdateret
-)
+gyldig_opdateret <- !is.na(år_position_opdateret)
 
 axis(
   side = 1,
-  at =
-    år_position_opdateret[
-      gyldig_opdateret
-    ],
-  labels = sprintf(
-    "%02d",
-    år_opdateret[
-      gyldig_opdateret
-    ] %% 100
-  ),
+  at = år_position_opdateret[gyldig_opdateret],
+  labels = sprintf("%02d", år_opdateret[gyldig_opdateret] %% 100),
   las = 2,
   cex.axis = 0.7
 )
 
 title(
-  main =
-    "DI-FTI og årlig realvækst i privatforbruget, 2000K1-2026K2",
-  cex.main = 0.95
+  main = "DI-FTI og årlig realvækst i privatforbruget, 2000K1-2026K2"
 )
 
 mtext(
-  "Opdatering af analysen fra Baum (2016)",
+  "Opdatering af DI-analysen fra 2016",
   side = 3,
   line = 0.4,
   adj = 0,
-  cex = 0.7
+  cex = 0.75
 )
 
 legend(
-  "bottomleft",
-  inset = c(0, -0.25),
+  "bottom",
+  inset = c(0, -0.30),
   legend = c(
     "DI's forbrugertillidsindikator",
     "Årlig realvækst i privatforbruget (højre akse)"
   ),
-  col = c(
-    "grey40",
-    "deepskyblue3"
-  ),
-  lty = c(
-    1,
-    NA
-  ),
-  lwd = c(
-    2,
-    NA
-  ),
-  pch = c(
-    NA,
-    15
-  ),
-  pt.cex = 1.3,
+  col = c("grey40", "deepskyblue3"),
+  lty = c(1, NA),
+  lwd = c(2, NA),
+  pch = c(NA, 15),
+  pt.cex = 1.2,
+  horiz = TRUE,
   bty = "n",
   xpd = TRUE,
   cex = 0.75
 )
 
-par(
-  gamle_indstillinger
-)
-
-
 # 16. Resultattabel – Opgave 2.1
 
+# Funktion til at beregne korrelation og R²
+# for én indikator ad gangen.
 
 lav_resultatrække <- function(
     df,
     indikator,
     analyse,
     periode,
-    indikatornavn)
-  {tal <- sammenlign(df,indikator)
+    indikatornavn) {
+  
+  tal <- sammenlign(
+    df,
+    indikator
+  )
+  
   data.frame(
     analyse = analyse,
     periode = periode,
     indikator = indikatornavn,
     antal = nrow(df),
-    korrelation =
-      unname(tal["korrelation"]),
-    R2 =unname(tal["forklaringsgrad"]))}
+    korrelation = unname(
+      tal["korrelation"]
+    ),
+    R2 = unname(
+      tal["forklaringsgrad"]
+    )
+  )
+}
+
+# Saml resultaterne
 
 resultat <- rbind(
   
   lav_resultatrække(
     kontrol,
     "di_fti",
-    "Artikelkontrol",
+    "DI-kontrol",
     "2000K1-2016K2",
-    "DI-FTI"),
+    "DI-FTI"
+  ),
   
   lav_resultatrække(
     kontrol,
     "dst_fti",
-    "Artikelkontrol",
+    "DI-kontrol",
     "2000K1-2016K2",
-    "DST-FTI"),
+    "DST-FTI"
+  ),
   
   lav_resultatrække(
     data_privat,
     "di_fti",
     "Opdateret analyse",
     "2000K1-2026K2",
-    "DI-FTI"),
+    "DI-FTI"
+  ),
   
   lav_resultatrække(
     data_privat,
     "dst_fti",
     "Opdateret analyse",
     "2000K1-2026K2",
-    "DST-FTI"))
-# Afrund kun visningen.
+    "DST-FTI"
+  )
+)
+
+# Afrund kun visningen
 
 resultat_visning <- resultat
 
 resultat_visning$korrelation <- round(
   resultat_visning$korrelation,
-  4)
+  4
+)
+
 resultat_visning$R2 <- round(
   resultat_visning$R2,
-  4)
+  4
+)
+
+# Vis den færdige tabel
+
 print(
   resultat_visning,
-  row.names = FALSE)
+  row.names = FALSE
+)
 
 # 17. Kontrol af 2026K3-forbrugertillid
 
@@ -750,3 +680,12 @@ print(tillid_2026K3[, c(
     "kvartal",
     "di_fti",
     "dst_fti")])
+
+summary(model_di_22)
+summary(model_dst_22)
+
+prediction_di_interval
+prediction_dst_interval
+resultat_visning
+
+
