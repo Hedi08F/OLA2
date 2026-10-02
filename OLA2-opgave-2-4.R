@@ -1,17 +1,13 @@
-
 # Opgave 2.4 – Prognoser fra DI og Nationalbanken
-
 
 library(dkstat)
 library(dplyr)
-
 
 # Hent forbrugsdata
 
 # Faktiske værdier fra NKHC1.
 # Enhed: mio. kr., 2020-priser, kædede værdier,
 # sæsonkorrigeret.
-
 # Hent metadata for NKHC1
 forbrug_meta <- dkstat::dst_meta(
   "NKHC1",
@@ -95,8 +91,6 @@ q4_DST <- år_2026_NB - tre_kvartaler_DST
 
 q4_DI
 q4_DST
-
-
 
 # 5. Beregn væksten i 2026K4
 
