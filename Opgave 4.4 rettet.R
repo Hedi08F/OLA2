@@ -925,7 +925,7 @@ ggplot(
   
   labs(
     title =
-      "DI slår DST på boligudstyrets realvækst",
+      "Boligudstyrets realvækst følger forbrugertillidens op- og nedture",
     
     subtitle =
       "DST og DI sammenholdt med årlig realvækst i boligudstyr og husholdningstjenester, 2000 Q1–2026 Q2",
@@ -1144,16 +1144,118 @@ DI_2026_estimat
 
 
 # ============================================================
-# 3. BOLIGUDSTYR OG HUSHOLDNINGSTJENESTER
-# FORUDSIG FORBRUGSNIVEAU Q3 OG Q4 2026
+# EKSTRA ANALYSE:
+# Q3 OG Q4 2026
+# BOLIGUDSTYR OG HUSHOLDNINGSTJENESTER
 # ============================================================
 
-# Vi bruger selve forbrugsniveauet her for at kunne
-# estimere Q3 og Q4.
-#
-# Derefter beregner vi den årlige realvækst ved at
-# sammenligne med samme kvartal i 2025.
 
+# ============================================================
+# 1. FORUDSIG DST Q3 OG Q4 2026
+# ============================================================
+
+DST_prognose <- DST %>%
+  filter(
+    aar >= 2000,
+    aar < 2026 | kvartal <= 2
+  ) %>%
+  arrange(aar, kvartal) %>%
+  mutate(
+    tid = 1:n()
+  )
+
+
+model_DST_tid <- lm(
+  DST_FTI ~ tid,
+  data = DST_prognose
+)
+
+summary(model_DST_tid)
+
+
+sidste_tid_DST <- max(DST_prognose$tid)
+
+
+nye_DST <- data.frame(
+  tid = c(
+    sidste_tid_DST + 1,
+    sidste_tid_DST + 2
+  )
+)
+
+
+DST_estimat <- predict(
+  model_DST_tid,
+  newdata = nye_DST
+)
+
+
+DST_2026_estimat <- data.frame(
+  aar = c(2026, 2026),
+  kvartal = c(3, 4),
+  DST_FTI = as.numeric(DST_estimat)
+)
+
+
+DST_2026_estimat
+
+
+
+# ============================================================
+# 2. FORUDSIG DI Q3 OG Q4 2026
+# ============================================================
+
+DI_prognose <- DI %>%
+  filter(
+    aar >= 2000,
+    aar < 2026 | kvartal <= 2
+  ) %>%
+  arrange(aar, kvartal) %>%
+  mutate(
+    tid = 1:n()
+  )
+
+
+model_DI_tid <- lm(
+  DI_FTI ~ tid,
+  data = DI_prognose
+)
+
+summary(model_DI_tid)
+
+
+sidste_tid_DI <- max(DI_prognose$tid)
+
+
+nye_DI <- data.frame(
+  tid = c(
+    sidste_tid_DI + 1,
+    sidste_tid_DI + 2
+  )
+)
+
+
+DI_estimat <- predict(
+  model_DI_tid,
+  newdata = nye_DI
+)
+
+
+DI_2026_estimat <- data.frame(
+  aar = c(2026, 2026),
+  kvartal = c(3, 4),
+  DI_FTI = as.numeric(DI_estimat)
+)
+
+
+DI_2026_estimat
+
+
+
+# ============================================================
+# 3. FORUDSIG FORBRUGSNIVEAU FOR BOLIGUDSTYR
+# Q3 OG Q4 2026
+# ============================================================
 
 boligudstyr_prognose <- forbrug_raw2 %>%
   filter(
@@ -1161,38 +1263,19 @@ boligudstyr_prognose <- forbrug_raw2 %>%
     aar >= 1999,
     aar < 2026 | kvartal <= 2
   ) %>%
-  arrange(
-    aar,
-    kvartal
-  ) %>%
+  arrange(aar, kvartal) %>%
   mutate(
     tid = 1:n()
   )
 
-
-# Kontroller data
-
-head(boligudstyr_prognose)
-
-tail(boligudstyr_prognose)
-
-
-# Simpel lineær regression over tid
 
 model_boligudstyr_tid <- lm(
   Værdi ~ tid,
   data = boligudstyr_prognose
 )
 
-
-# Se modellen
-
 summary(model_boligudstyr_tid)
 
-
-# ============================================================
-# 4. FORUDSIG BOLIGUDSTYR Q3 OG Q4 2026
-# ============================================================
 
 sidste_tid_boligudstyr <- max(
   boligudstyr_prognose$tid
@@ -1213,11 +1296,6 @@ boligudstyr_estimat <- predict(
 )
 
 
-boligudstyr_estimat
-
-
-# Saml estimaterne
-
 boligudstyr_2026_estimat <- data.frame(
   aar = c(2026, 2026),
   kvartal = c(3, 4),
@@ -1230,38 +1308,11 @@ boligudstyr_2026_estimat
 
 
 # ============================================================
-# 5. SAML ALLE 3 PROGNOSER
+# 4. LAV DATA TIL REALVÆKST
 # ============================================================
 
-prognose_Q3_Q4 <- data.frame(
-  
-  aar = c(2026, 2026),
-  kvartal = c(3, 4),
-  
-  DST_estimeret =
-    as.numeric(DST_estimat),
-  
-  DI_estimeret =
-    as.numeric(DI_estimat),
-  
-  Boligudstyr_estimeret =
-    as.numeric(boligudstyr_estimat)
-)
-
-
-prognose_Q3_Q4
-
-
-
-# ============================================================
-# 6. DATA TIL GRAF
-# ============================================================
-
-# Vi tager data helt tilbage fra 1999.
-#
-# 1999 bruges til at beregne den årlige realvækst
-# allerede fra 2000 Q1.
-
+# Vi starter i 1999, fordi 1999 bruges til at beregne
+# årlig realvækst fra 2000 Q1.
 
 boligudstyr_graf <- forbrug_raw2 %>%
   filter(
@@ -1282,7 +1333,7 @@ boligudstyr_graf <- forbrug_raw2 %>%
 
 
 # ============================================================
-# 7. TILFØJ ESTIMERET Q3 OG Q4 2026
+# 5. TILFØJ ESTIMERET Q3 OG Q4 2026
 # ============================================================
 
 boligudstyr_graf <- bind_rows(
@@ -1297,16 +1348,10 @@ boligudstyr_graf <- bind_rows(
 
 
 # ============================================================
-# 8. BEREGN ÅRLIG REALVÆKST
+# 6. BEREGN ÅRLIG REALVÆKST
 # ============================================================
 
-# lag(4) betyder:
-#
-# Q1 sammenlignes med Q1 året før
-# Q2 sammenlignes med Q2 året før
-# Q3 sammenlignes med Q3 året før
-# Q4 sammenlignes med Q4 året før
-
+# lag(Værdi, 4) sammenligner med samme kvartal året før.
 
 boligudstyr_graf <- boligudstyr_graf %>%
   mutate(
@@ -1318,16 +1363,56 @@ boligudstyr_graf <- boligudstyr_graf %>%
   )
 
 
-# Kontroller
-
-sum(is.na(boligudstyr_graf$vaekst))
-
 tail(boligudstyr_graf)
 
 
 
 # ============================================================
-# 9. SAML DST MED PROGNOSERNE
+# 7. VIS KUN ESTIMERET REALVÆKST Q3 OG Q4 2026
+# ============================================================
+
+boligudstyr_vaekst_estimat <- boligudstyr_graf %>%
+  filter(
+    aar == 2026,
+    kvartal %in% c(3, 4)
+  ) %>%
+  select(
+    aar,
+    kvartal,
+    Værdi,
+    vaekst
+  )
+
+
+boligudstyr_vaekst_estimat
+
+# ============================================================
+# 8. SAMLET PROGNOSETABEL
+# ============================================================
+
+prognose_Q3_Q4 <- data.frame(
+  
+  aar = c(2026, 2026),
+  kvartal = c(3, 4),
+  
+  DST_estimeret =
+    as.numeric(DST_estimat),
+  
+  DI_estimeret =
+    as.numeric(DI_estimat),
+  
+  Boligudstyr_niveau_estimeret =
+    as.numeric(boligudstyr_estimat),
+  
+  Realvaekst_estimeret_pct =
+    boligudstyr_vaekst_estimat$vaekst
+)
+
+
+prognose_Q3_Q4
+
+# ============================================================
+# 9. SAML DST MED FAKTISKE + ESTIMEREDE DATA
 # ============================================================
 
 DST_hele <- DST %>%
@@ -1339,13 +1424,10 @@ DST_hele <- DST %>%
     aar,
     kvartal,
     DST_FTI
-  )
-
-
-DST_hele <- bind_rows(
-  DST_hele,
-  DST_2026_estimat
-) %>%
+  ) %>%
+  bind_rows(
+    DST_2026_estimat
+  ) %>%
   arrange(
     aar,
     kvartal
@@ -1354,7 +1436,7 @@ DST_hele <- bind_rows(
 
 
 # ============================================================
-# 10. SAML DI MED PROGNOSERNE
+# 10. SAML DI MED FAKTISKE + ESTIMEREDE DATA
 # ============================================================
 
 DI_hele <- DI %>%
@@ -1366,13 +1448,10 @@ DI_hele <- DI %>%
     aar,
     kvartal,
     DI_FTI
-  )
-
-
-DI_hele <- bind_rows(
-  DI_hele,
-  DI_2026_estimat
-) %>%
+  ) %>%
+  bind_rows(
+    DI_2026_estimat
+  ) %>%
   arrange(
     aar,
     kvartal
@@ -1381,251 +1460,187 @@ DI_hele <- bind_rows(
 
 
 # ============================================================
-# 11. LAV DST GRAFDATA
+# 11. SAMLET GRAFDATA
 # ============================================================
 
-graf_DST <- boligudstyr_graf %>%
+graf_samlet <- boligudstyr_graf %>%
   left_join(
     DST_hele,
     by = c("aar", "kvartal")
   ) %>%
-  mutate(
-    tid = 1:n()
-  )
-
-
-tail(graf_DST)
-
-sum(is.na(graf_DST$vaekst))
-
-sum(is.na(graf_DST$DST_FTI))
-
-
-
-# ============================================================
-# 12. LAV DI GRAFDATA
-# ============================================================
-
-graf_DI <- boligudstyr_graf %>%
   left_join(
     DI_hele,
     by = c("aar", "kvartal")
   ) %>%
+  arrange(
+    aar,
+    kvartal
+  ) %>%
   mutate(
-    tid = 1:n()
+    tid = 1:n(),
+    
+    estimat = ifelse(
+      aar == 2026 & kvartal >= 3,
+      "Estimat",
+      "Faktisk"
+    )
   )
 
 
-tail(graf_DI)
+tail(graf_samlet)
 
-sum(is.na(graf_DI$vaekst))
 
-sum(is.na(graf_DI$DI_FTI))
+
+# Q2 medtages her, så de stiplede linjer
+# starter ved sidste faktiske observation.
+
+graf_estimat <- graf_samlet %>%
+  filter(
+    aar == 2026,
+    kvartal >= 2
+  )
 
 
 
 # ============================================================
-# 13. GRAF – DST
+# 12. SAMLET GRAF
 # ============================================================
 
 ggplot(
-  graf_DST,
+  graf_samlet,
   aes(x = tid)
 ) +
   
-  # Årlig realvækst
+  # FAKTISK REALVÆKST
   geom_col(
+    data = graf_samlet %>%
+      filter(estimat == "Faktisk"),
+    
     aes(
       y = vaekst * 3,
-      fill =
-        "Årlig realvækst i boligudstyr og husholdningstjenester"
+      fill = "Faktisk årlig realvækst"
     ),
+    
     width = 0.75
   ) +
   
-  # DST
+  
+  # ESTIMERET REALVÆKST
+  geom_col(
+    data = graf_samlet %>%
+      filter(estimat == "Estimat"),
+    
+    aes(
+      y = vaekst * 3,
+      fill = "Estimeret årlig realvækst"
+    ),
+    
+    width = 0.75
+  ) +
+  
+  
+  # FAKTISK DST
   geom_line(
+    data = graf_samlet %>%
+      filter(estimat == "Faktisk"),
+    
     aes(
       y = DST_FTI,
-      color =
-        "DST's forbrugertillidsindikator"
+      color = "DST"
     ),
+    
     linewidth = 1.1
   ) +
   
-  # Nul-linje
-  geom_hline(
-    yintercept = 0,
-    color = "grey40",
-    linewidth = 0.5
-  ) +
   
-  
-  # FARVER
-  
-  scale_fill_manual(
-    values = c(
-      "Årlig realvækst i boligudstyr og husholdningstjenester" =
-        "deepskyblue3"
-    ),
-    name = NULL
-  ) +
-  
-  scale_color_manual(
-    values = c(
-      "DST's forbrugertillidsindikator" =
-        "grey30"
-    ),
-    name = NULL
-  ) +
-  
-  
-  # AKSER
-  
-  scale_y_continuous(
-    name = "Forbrugertillid (nettotal)",
-    
-    sec.axis = sec_axis(
-      ~ . / 3,
-      name = "Årlig realvækst (%)"
-    )
-  ) +
-  
-  scale_x_continuous(
-    breaks = seq(
-      1,
-      nrow(graf_DST),
-      by = 8
-    ),
-    
-    labels = graf_DST$aar[
-      seq(
-        1,
-        nrow(graf_DST),
-        by = 8
-      )
-    ]
-  ) +
-  
-  
-  # TITEL
-  
-  labs(
-    title =
-      "DST og realvæksten i boligudstyr frem mod udgangen af 2026",
-    
-    subtitle =
-      "Årlig realvækst i boligudstyr og husholdningstjenester sammenholdt med DST",
-    
-    x = NULL,
-    
-    caption =
-      "Kilde: Danmarks Statistik, NKHC021 og FORV1. Egne beregninger. Q3 og Q4 2026 er modelbaserede estimater."
-  ) +
-  
-  
-  # DESIGN
-  
-  theme_minimal(base_size = 12) +
-  
-  theme(
-    
-    plot.title = element_text(
-      size = 15,
-      face = "bold",
-      hjust = 0.5,
-      margin = margin(b = 8)
-    ),
-    
-    plot.subtitle = element_text(
-      size = 11,
-      hjust = 0.5,
-      margin = margin(b = 25)
-    ),
-    
-    axis.title.y = element_text(
-      size = 10,
-      face = "bold"
-    ),
-    
-    axis.title.y.right = element_text(
-      size = 10,
-      face = "bold"
-    ),
-    
-    panel.grid.minor = element_blank(),
-    
-    legend.position = "bottom",
-    legend.justification = "left",
-    legend.box = "vertical",
-    
-    plot.caption = element_text(
-      size = 9,
-      hjust = 0,
-      margin = margin(t = 15)
-    )
-  )
-
-
-
-# ============================================================
-# 14. GRAF – DI
-# ============================================================
-
-ggplot(
-  graf_DI,
-  aes(x = tid)
-) +
-  
-  # Årlig realvækst
-  geom_col(
-    aes(
-      y = vaekst * 3,
-      fill =
-        "Årlig realvækst i boligudstyr og husholdningstjenester"
-    ),
-    width = 0.75
-  ) +
-  
-  # DI
+  # ESTIMERET DST
   geom_line(
+    data = graf_estimat,
+    
+    aes(
+      y = DST_FTI,
+      color = "DST"
+    ),
+    
+    linewidth = 1.1,
+    linetype = "dashed"
+  ) +
+  
+  
+  # FAKTISK DI
+  geom_line(
+    data = graf_samlet %>%
+      filter(estimat == "Faktisk"),
+    
     aes(
       y = DI_FTI,
-      color =
-        "DI's forbrugertillidsindikator"
+      color = "DI"
     ),
+    
     linewidth = 1.1
   ) +
   
-  # Nul-linje
+  
+  # ESTIMERET DI
+  geom_line(
+    data = graf_estimat,
+    
+    aes(
+      y = DI_FTI,
+      color = "DI"
+    ),
+    
+    linewidth = 1.1,
+    linetype = "dashed"
+  ) +
+  
+  
+  # NUL-LINJE
   geom_hline(
     yintercept = 0,
-    color = "grey40",
+    color = "grey50",
     linewidth = 0.5
   ) +
   
   
-  # FARVER
+  # MARKER STARTEN PÅ ESTIMATER
+  geom_vline(
+    xintercept =
+      min(
+        graf_samlet$tid[
+          graf_samlet$estimat == "Estimat"
+        ]
+      ) - 0.5,
+    
+    linetype = "dotted",
+    color = "grey40",
+    linewidth = 0.7
+  ) +
   
+  
+  # FARVER
   scale_fill_manual(
     values = c(
-      "Årlig realvækst i boligudstyr og husholdningstjenester" =
-        "deepskyblue3"
+      "Faktisk årlig realvækst" =
+        "deepskyblue3",
+      
+      "Estimeret årlig realvækst" =
+        "lightblue"
     ),
     name = NULL
   ) +
   
+  
   scale_color_manual(
     values = c(
-      "DI's forbrugertillidsindikator" =
-        "orange2"
+      "DST" = "grey30",
+      "DI" = "orange2"
     ),
     name = NULL
   ) +
   
   
   # AKSER
-  
   scale_y_continuous(
     name = "Forbrugertillid (nettotal)",
     
@@ -1635,42 +1650,40 @@ ggplot(
     )
   ) +
   
+  
   scale_x_continuous(
     breaks = seq(
       1,
-      nrow(graf_DI),
+      nrow(graf_samlet),
       by = 8
     ),
     
-    labels = graf_DI$aar[
+    labels = graf_samlet$aar[
       seq(
         1,
-        nrow(graf_DI),
+        nrow(graf_samlet),
         by = 8
       )
     ]
   ) +
   
   
-  # TITEL
-  
   labs(
     title =
-      "DI står stærkest i forklaringen af realvæksten i boligudstyr",
+      "DI forklarer realvæksten i boligudstyr bedre end DST",
     
     subtitle =
-      "Årlig realvækst i boligudstyr og husholdningstjenester sammenholdt med DI",
+      "Årlig realvækst i boligudstyr og husholdningstjenester sammenholdt med DST og DI",
     
     x = NULL,
     
     caption =
-      "Kilde: Danmarks Statistik, NKHC021 og FORV1. Egne beregninger. Q3 og Q4 2026 er modelbaserede estimater."
+      "Kilde: Danmarks Statistik, NKHC021 og FORV1. Egne beregninger. Stiplede linjer og lyse søjler viser modelbaserede estimater for Q3-Q4 2026."
   ) +
   
   
-  # DESIGN
-  
   theme_minimal(base_size = 12) +
+  
   
   theme(
     
@@ -1697,11 +1710,17 @@ ggplot(
       face = "bold"
     ),
     
-    panel.grid.minor = element_blank(),
+    panel.grid.minor =
+      element_blank(),
     
-    legend.position = "bottom",
-    legend.justification = "left",
-    legend.box = "vertical",
+    legend.position =
+      "bottom",
+    
+    legend.justification =
+      "left",
+    
+    legend.box =
+      "vertical",
     
     plot.caption = element_text(
       size = 9,
