@@ -1,6 +1,4 @@
-# ============================================================
 # Opgave 3.1 – Modellens forudsigelser
-# ============================================================
 
 # Beregn de estimerede værdier (Ŷ) for hvert kvartal
 # med henholdsvis DI- og DST-modellen.

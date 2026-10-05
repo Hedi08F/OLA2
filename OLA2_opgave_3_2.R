@@ -1,6 +1,4 @@
-# ============================================================
 # Opgave 3.2 – Residualer
-# ============================================================
 
 # Beregn residualerne for begge modeller.
 # Residual = faktisk værdi - estimeret værdi.
@@ -11,11 +9,7 @@ data_hush <- data_hush %>%
     residual_DST = vækst - vækst_hat_DST
   )
 
-
-# ------------------------------------------------------------
 # Residualer mod estimerede værdier
-# ------------------------------------------------------------
-
 # DI-modellen
 ggplot(data_hush, aes(x = vækst_hat_DI, y = residual_DI)) +
   geom_point(color = "blue") +
@@ -38,11 +32,7 @@ ggplot(data_hush, aes(x = vækst_hat_DST, y = residual_DST)) +
   ) +
   theme_minimal()
 
-
-# ------------------------------------------------------------
 # Supplement: residualer over tid
-# ------------------------------------------------------------
-
 # Plottet mod de estimerede værdier viser ikke rækkefølgen
 # i tid. Derfor supplerer vi med et kronologisk plot.
 
