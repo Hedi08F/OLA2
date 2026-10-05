@@ -682,9 +682,212 @@ tabel
 
 
 
+
+# ============================================================
+# GRAF – MEDICIN OG LÆGEUDGIFTER
+# ============================================================
+
+# Regressionerne undersøger:
+# Y = forbrugsniveauet for medicin og lægeudgifter
+# X = DST eller DI's forbrugertillidsindikator
+#
+# Derfor bruger vi også forbrugsniveauet i grafen,
+# så grafen viser de samme variable som regressionerne.
+
+
+# ------------------------------------------------------------
+# 1. LAV DATA TIL GRAFEN
+# ------------------------------------------------------------
+
+medicin <- reg_data %>%
+  select(
+    aar,
+    kvartal,
+    `CPG Medicin, lægeudgifter o.l.`,
+    DST_FTI,
+    DI_FTI
+  ) %>%
+  rename(
+    medicinforbrug = `CPG Medicin, lægeudgifter o.l.`
+  ) %>%
+  mutate(
+    tid = aar + (kvartal - 1) / 4
+  )
+
+
+# Kontroller data
+head(medicin)
+tail(medicin)
+
+
+# ------------------------------------------------------------
+# 2. FIND SKALERING TIL GRAFEN
+# ------------------------------------------------------------
+
+# Forbrug og forbrugertillid har forskellige størrelser.
+# Derfor skalerer vi søjlerne, så de kan vises
+# sammen med DST og DI i samme graf.
+
+skalering <- max(medicin$medicinforbrug, na.rm = TRUE) /
+  max(abs(c(medicin$DST_FTI, medicin$DI_FTI)), na.rm = TRUE)
+
+
+# ------------------------------------------------------------
+# 3. GRAF
+# ------------------------------------------------------------
+
+ggplot(
+  medicin,
+  aes(x = tid)
+) +
+  
+  # Blå søjler = medicinforbruget
+  geom_col(
+    aes(
+      y = medicinforbrug / skalering,
+      fill = "Medicin og lægeudgifter (højre akse)"
+    ),
+    width = 0.18
+  ) +
+  
+  # Grøn linje = DST
+  geom_line(
+    aes(
+      y = DST_FTI,
+      color = "DST's forbrugertillidsindikator"
+    ),
+    linewidth = 1.1
+  ) +
+  
+  # Rød linje = DI
+  geom_line(
+    aes(
+      y = DI_FTI,
+      color = "DI's forbrugertillidsindikator"
+    ),
+    linewidth = 1.1
+  ) +
+  
+  # Nul-linje
+  geom_hline(
+    yintercept = 0,
+    color = "grey50",
+    linewidth = 0.5
+  ) +
+  
+  # ----------------------------------------------------------
+# FARVER
+# ----------------------------------------------------------
+
+scale_fill_manual(
+  values = c(
+    "Medicin og lægeudgifter (højre akse)" =
+      "deepskyblue3"
+  ),
+  name = NULL
+) +
+  
+  scale_color_manual(
+    values = c(
+      "DST's forbrugertillidsindikator" = "green4",
+      "DI's forbrugertillidsindikator" = "red2"
+    ),
+    name = NULL
+  ) +
+  
+  # ----------------------------------------------------------
+# Y-AKSER
+# ----------------------------------------------------------
+
+scale_y_continuous(
+  name = "Forbrugertillid (nettotal)",
+  
+  sec.axis = sec_axis(
+    ~ . * skalering,
+    name = "Medicin og lægeudgifter"
+  )
+) +
+  
+  # ----------------------------------------------------------
+# X-AKSE
+# ----------------------------------------------------------
+
+scale_x_continuous(
+  breaks = seq(2000, 2026, 2)
+) +
+  
+  # ----------------------------------------------------------
+# TITEL OG KILDE
+# ----------------------------------------------------------
+
+labs(
+  title = "DST følger medicinforbruget tættere end DI",
+  subtitle = "Forbrugsniveau og forbrugertillid, 2000 Q1–2026 Q2",
+  x = NULL,
+  caption = "Kilde: Danmarks Statistik, NKHC021 og FORV1, egne beregninger"
+) +
+  
+  # ----------------------------------------------------------
+# DESIGN
+# ----------------------------------------------------------
+
+theme_minimal(base_size = 12) +
+  
+  theme(
+    plot.title = element_text(
+      size = 16,
+      face = "bold",
+      hjust = 0.5,
+      margin = margin(b = 8)
+    ),
+    
+    plot.subtitle = element_text(
+      size = 11,
+      hjust = 0.5,
+      margin = margin(b = 25)
+    ),
+    
+    axis.title.y = element_text(
+      size = 10,
+      face = "bold"
+    ),
+    
+    axis.title.y.right = element_text(
+      size = 10,
+      face = "bold"
+    ),
+    
+    axis.text.x = element_text(
+      size = 9
+    ),
+    
+    panel.grid.minor = element_blank(),
+    
+    legend.position = "bottom",
+    legend.justification = "left",
+    legend.box = "vertical",
+    
+    legend.text = element_text(
+      size = 10
+    ),
+    
+    plot.caption = element_text(
+      size = 9,
+      hjust = 0,
+      margin = margin(t = 15)
+    ),
+    
+    plot.margin = margin(
+      20, 30, 20, 30
+    )
+  )
+
+
+
+
 #GRAF MEDICIN OG LÆGEUDGIFTER
 
-#BEREGNE ÅRLIGE REALVÆKST FØRST
+#BEREGNE ÅRLIGE REALVÆKST SOM EKSTRA SEUPPLEMENT OG BEDRE VSIUELT
 
 
 forbrug_raw2 <- dst_get_data(
