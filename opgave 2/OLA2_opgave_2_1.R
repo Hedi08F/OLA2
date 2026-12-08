@@ -9,9 +9,8 @@
 # korrelation og forklaringsgrad (R²).
 # FORV1 indeholder nu data til og med september 2026,
 # så forbrugertilliden kan beregnes for hele 2026K3.
-# Den faktiske forbrugsvækst er dog kun tilgængelig til og med 2026K2.
-# Derfor går regressionsanalysen i Opgave 2.1
-# fortsat kun til og med 2026K2.
+# Den faktiske forbrugsvækst findes nu også for 2026K3 (offentliggjort 20. november 2026).
+# Derfor går regressionsanalysen til og med 2026K3.
 
 # 0. Pakker
 
@@ -29,7 +28,7 @@ print(forv_meta$values$INDIKATOR)
 
 # 2. Vælg indikatorer
 
-# DI-FTI består ifølge Baum (2016) af:
+# DI-FTI består ifølge DI (2016) af:
 # F2  Familiens økonomiske situation i dag
 # F4  Danmarks økonomiske situation i dag
 # F9  Større forbrugsgoder – fordelagtigt for øjeblikket
@@ -62,8 +61,8 @@ print(max(forv_raw$TID))
 # så 2026K3 er et komplet kvartal.
 
 forv_periode <- subset(forv_raw,
-  TID >= as.Date("2000-01-01") &
-    TID <= as.Date("2026-09-01"))
+                       TID >= as.Date("2000-01-01") &
+                         TID <= as.Date("2026-09-01"))
 
 # 2000-2025 = 26 hele år = 312 måneder
 # Januar-september 2026 = 9 måneder
@@ -74,7 +73,7 @@ print(table(forv_periode$INDIKATOR))
 # Kontroller manglende værdier og dubletter.
 
 stopifnot(!anyNA(forv_periode$value),!anyDuplicated(
-    forv_periode[, c("INDIKATOR", "TID")] ))
+  forv_periode[, c("INDIKATOR", "TID")] ))
 
 # 5. Omregn månedlige data til kvartaler
 
@@ -89,7 +88,7 @@ forv_periode$kvartal <- paste0(
 # Kontroller at hver indikator har præcis tre måneder i hvert kvartal.
 
 antal_måneder <- with(forv_periode,
-  table(INDIKATOR, kvartal))
+                      table(INDIKATOR, kvartal))
 
 stopifnot(all(antal_måneder == 3))
 
@@ -157,12 +156,12 @@ print(tail(tillid[, c("kvartal","di_fti","dst_fti")]))
 # - sæsonkorrigerede tal
 
 hent_forbrug <- function(forbrugsart) {filter <- list(
-    FORBRUGSART = forbrugsart,
-    PRISENHED = "2020-priser, kædede værdier",
-    SÆSON = "Sæsonkorrigeret",
-    Tid = "*")
-  
-  dst_get_data(table = "NKHC1",query = filter,lang = "da")}
+  FORBRUGSART = forbrugsart,
+  PRISENHED = "2020-priser, kædede værdier",
+  SÆSON = "Sæsonkorrigeret",
+  Tid = "*")
+
+dst_get_data(table = "NKHC1",query = filter,lang = "da")}
 
 privat_raw <- hent_forbrug("Privatforbrug")
 
@@ -184,29 +183,29 @@ print(max(hush_raw$TID))
 # selv om selve analysen starter i 2000.
 
 beregn_vækst <- function(raw) {periode <- subset(raw,TID >= as.Date("1999-01-01") &
-      TID <= as.Date("2026-04-01"))
-  
-  periode <- periode[order(periode$TID),]
-  
-  # Kontroller at kvartalerne ligger ubrudt.
-  
-  kvartalsnummer <- (as.integer(format(periode$TID, "%Y")) * 4L +
-      (as.integer(format(periode$TID, "%m")) - 1L) %/% 3L)
-  stopifnot(!anyNA(periode$value),all(diff(kvartalsnummer) == 1L))
-  
-  # Samme kvartal året før.
-  
-  periode$året_før <- dplyr::lag(periode$value,n = 4)
-  
-  # Årlig realvækst i procent.
-  
-  periode$vækst <- (periode$value /periode$året_før - 1) * 100
-  
-  # Opret kvartalsnavn.
-  
-  periode$kvartal <- paste0(format(periode$TID, "%Y"),"K",
-                            ceiling(as.integer(format(periode$TID, "%m")) / 3))
-  periode}
+                                                   TID <= as.Date("2026-07-01"))
+
+periode <- periode[order(periode$TID),]
+
+# Kontroller at kvartalerne ligger ubrudt.
+
+kvartalsnummer <- (as.integer(format(periode$TID, "%Y")) * 4L +
+                     (as.integer(format(periode$TID, "%m")) - 1L) %/% 3L)
+stopifnot(!anyNA(periode$value),all(diff(kvartalsnummer) == 1L))
+
+# Samme kvartal året før.
+
+periode$året_før <- dplyr::lag(periode$value,n = 4)
+
+# Årlig realvækst i procent.
+
+periode$vækst <- (periode$value /periode$året_før - 1) * 100
+
+# Opret kvartalsnavn.
+
+periode$kvartal <- paste0(format(periode$TID, "%Y"),"K",
+                          ceiling(as.integer(format(periode$TID, "%m")) / 3))
+periode}
 
 privat_periode <- beregn_vækst(privat_raw)
 
@@ -218,26 +217,24 @@ hush_periode <- beregn_vækst(hush_raw)
 # Kun kvartaler, som findes i begge datasæt, beholdes.
 # Derfor vil 1999 automatisk falde ud,
 # fordi forbrugertilliden starter i 2000.
-# 2026K3 vil også falde ud af regressionsdatasættet,
-# fordi faktisk forbrugsvækst for 2026K3 endnu ikke findes.
 
 saml <- function(tillid, forbrug)
-  {df <- merge(tillid,forbrug[, c("kvartal","vækst")],
-    by = "kvartal",
-    sort = TRUE )
-  
-  stopifnot(
-    !anyDuplicated(df$kvartal),
-    !anyNA(
-      df[, c(
-        "vækst",
-        "di_fti",
-        "dst_fti"
-      )]
-    )
+{df <- merge(tillid,forbrug[, c("kvartal","vækst")],
+             by = "kvartal",
+             sort = TRUE )
+
+stopifnot(
+  !anyDuplicated(df$kvartal),
+  !anyNA(
+    df[, c(
+      "vækst",
+      "di_fti",
+      "dst_fti"
+    )]
   )
-  
-  df}
+)
+
+df}
 
 
 # 11. Definér analyseperioderne
@@ -284,9 +281,9 @@ print(
 
 # Forventet:
 # kontrol = 66
-# data_privat = 106
-# data_hush = 106
-# Både data_privat og data_hush slutter ved 2026K2.
+# data_privat = 107
+# data_hush = 107
+# Både data_privat og data_hush slutter ved 2026K3.
 
 # 12. Estimér DI- og DST-modellerne
 
@@ -329,252 +326,6 @@ sammenlign <- function(df, indikator) {
   )
 }
 
-# 14. Figur 1 – DI-kontrol 2000K1-2016K2
-
-par(
-  mar = c(8, 5, 4, 5),
-  cex.main = 1,
-  cex.lab = 1,
-  cex.axis = 0.85
-)
-
-x <- seq_len(nrow(kontrol))
-
-# Søjler: årlig realvækst i privatforbruget
-plot(
-  x,
-  kontrol$vækst,
-  type = "n",
-  ylim = c(-8, 8),
-  xlim = c(0.5, nrow(kontrol) + 0.5),
-  axes = FALSE,
-  xlab = "",
-  ylab = ""
-)
-
-rect(
-  xleft = x - 0.32,
-  ybottom = 0,
-  xright = x + 0.32,
-  ytop = kontrol$vækst,
-  col = "deepskyblue3",
-  border = NA
-)
-
-axis(
-  side = 4,
-  at = c(-8, -5, -3, 0, 3, 5, 8)
-)
-
-mtext(
-  "Pct.",
-  side = 4,
-  line = 2.5
-)
-
-# Linje: DI-FTI
-par(new = TRUE)
-
-plot(
-  x,
-  kontrol$di_fti,
-  type = "l",
-  lwd = 2,
-  col = "grey40",
-  ylim = c(-25, 25),
-  xlim = c(0.5, nrow(kontrol) + 0.5),
-  axes = FALSE,
-  xlab = "",
-  ylab = ""
-)
-
-axis(
-  side = 2,
-  at = c(-25, -17, -8, 0, 8, 17, 25)
-)
-
-mtext(
-  "Nettotal",
-  side = 2,
-  line = 2.5
-)
-
-abline(
-  h = 0,
-  col = "grey75",
-  lwd = 1
-)
-
-# År på x-aksen
-år <- 2000:2016
-
-år_position <- match(
-  paste0(år, "K1"),
-  kontrol$kvartal
-)
-
-gyldig <- !is.na(år_position)
-
-axis(
-  side = 1,
-  at = år_position[gyldig],
-  labels = sprintf("%02d", år[gyldig] %% 100),
-  cex.axis = 0.8
-)
-
-title(
-  main = "DI's forbrugertillidsindikator og privatforbruget, 2000K1-2016K2"
-)
-
-mtext(
-  "Kontrol af DI-analysen fra 2016",
-  side = 3,
-  line = 0.4,
-  adj = 0,
-  cex = 0.75
-)
-
-legend(
-  "bottom",
-  inset = c(0, -0.30),
-  legend = c(
-    "DI's forbrugertillidsindikator",
-    "Årlig realvækst i privatforbruget (højre akse)"
-  ),
-  col = c("grey40", "deepskyblue3"),
-  lty = c(1, NA),
-  lwd = c(2, NA),
-  pch = c(NA, 15),
-  pt.cex = 1.2,
-  horiz = TRUE,
-  bty = "n",
-  xpd = TRUE,
-  cex = 0.75
-)
-
-# 15. Figur 2 – Opdateret DI-analyse 2000K1-2026K2
-
-par(
-  mar = c(8, 5, 4, 5),
-  cex.main = 1,
-  cex.lab = 1,
-  cex.axis = 0.85
-)
-
-x_privat <- seq_len(nrow(data_privat))
-
-# Søjler: årlig realvækst i privatforbruget
-plot(
-  x_privat,
-  data_privat$vækst,
-  type = "n",
-  ylim = c(-10, 10),
-  xlim = c(0.5, nrow(data_privat) + 0.5),
-  axes = FALSE,
-  xlab = "",
-  ylab = ""
-)
-
-rect(
-  xleft = x_privat - 0.32,
-  ybottom = 0,
-  xright = x_privat + 0.32,
-  ytop = data_privat$vækst,
-  col = "deepskyblue3",
-  border = NA
-)
-
-axis(
-  side = 4,
-  at = c(-10, -5, 0, 5, 10)
-)
-
-mtext(
-  "Pct.",
-  side = 4,
-  line = 2.5
-)
-
-# Linje: DI-FTI
-par(new = TRUE)
-
-plot(
-  x_privat,
-  data_privat$di_fti,
-  type = "l",
-  lwd = 2,
-  col = "grey40",
-  ylim = c(-40, 25),
-  xlim = c(0.5, nrow(data_privat) + 0.5),
-  axes = FALSE,
-  xlab = "",
-  ylab = ""
-)
-
-axis(
-  side = 2,
-  at = c(-40, -30, -20, -10, 0, 10, 20)
-)
-
-mtext(
-  "Nettotal",
-  side = 2,
-  line = 2.5
-)
-
-abline(
-  h = 0,
-  col = "grey75",
-  lwd = 1
-)
-
-# År på x-aksen
-år_opdateret <- 2000:2026
-
-år_position_opdateret <- match(
-  paste0(år_opdateret, "K1"),
-  data_privat$kvartal
-)
-
-gyldig_opdateret <- !is.na(år_position_opdateret)
-
-axis(
-  side = 1,
-  at = år_position_opdateret[gyldig_opdateret],
-  labels = sprintf("%02d", år_opdateret[gyldig_opdateret] %% 100),
-  las = 2,
-  cex.axis = 0.7
-)
-
-title(
-  main = "DI-FTI og årlig realvækst i privatforbruget, 2000K1-2026K2"
-)
-
-mtext(
-  "Opdatering af DI-analysen fra 2016",
-  side = 3,
-  line = 0.4,
-  adj = 0,
-  cex = 0.75
-)
-
-legend(
-  "bottom",
-  inset = c(0, -0.30),
-  legend = c(
-    "DI's forbrugertillidsindikator",
-    "Årlig realvækst i privatforbruget (højre akse)"
-  ),
-  col = c("grey40", "deepskyblue3"),
-  lty = c(1, NA),
-  lwd = c(2, NA),
-  pch = c(NA, 15),
-  pt.cex = 1.2,
-  horiz = TRUE,
-  bty = "n",
-  xpd = TRUE,
-  cex = 0.75
-)
 
 # 16. Resultattabel – Opgave 2.1
 
@@ -631,7 +382,7 @@ resultat <- rbind(
     data_privat,
     "di_fti",
     "Opdateret analyse",
-    "2000K1-2026K2",
+    "2000K1-2026K3",
     "DI-FTI"
   ),
   
@@ -639,7 +390,7 @@ resultat <- rbind(
     data_privat,
     "dst_fti",
     "Opdateret analyse",
-    "2000K1-2026K2",
+    "2000K1-2026K3",
     "DST-FTI"
   )
 )
@@ -667,25 +418,14 @@ print(
 
 # 17. Kontrol af 2026K3-forbrugertillid
 
-# FORV1 har nu et komplet 2026K3.
-# Disse værdier kan bruges i Opgave 2.2 til prediction,
-# men 2026K3 indgår ikke i regressionen i Opgave 2.1,
-# da faktisk Y endnu ikke er tilgængelig.
+# FORV1 har et komplet 2026K3, og forbrugsvæksten for 2026K3
+# er nu også offentliggjort. Derfor indgår 2026K3 i regressionen.
 
 tillid_2026K3 <- subset(
   tillid,
   kvartal == "2026K3")
 
 print(tillid_2026K3[, c(
-    "kvartal",
-    "di_fti",
-    "dst_fti")])
-
-summary(model_di_22)
-summary(model_dst_22)
-
-prediction_di_interval
-prediction_dst_interval
-resultat_visning
-
-
+  "kvartal",
+  "di_fti",
+  "dst_fti")])

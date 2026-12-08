@@ -282,7 +282,7 @@ tail(F9_graf)
 # Det gule område gør det historiske gennemsnit
 # lettere at identificere visuelt.
 
-ggplot(
+figur_11 <- ggplot(
   F9_graf,
   aes(
     x = periode,
@@ -290,39 +290,39 @@ ggplot(
   )
 ) +
   
-# OMRÅDE OMKRING DET HISTORISKE GENNEMSNIT
-# Det gule område ligger +/- 1 nettotal omkring
-# gennemsnittet for hele perioden.
-
-annotate(
-  "rect",
-  xmin = 1999.5,
-  xmax = 2027,
-  ymin = gennemsnit_F9 - 1,
-  ymax = gennemsnit_F9 + 1,
-  fill = "gold",
-  alpha = 0.35
-) +
+  # OMRÅDE OMKRING DET HISTORISKE GENNEMSNIT
+  # Det gule område ligger +/- 1 nettotal omkring
+  # gennemsnittet for hele perioden.
   
-# HISTORISK GENNEMSNIT
-# Den stiplede orange linje viser det gennemsnitlige
-# niveau for F9 gennem hele perioden.
-
-geom_hline(
-  yintercept = gennemsnit_F9,
-  color = "darkorange",
-  linetype = "dashed",
-  linewidth = 0.9
-) +
+  annotate(
+    "rect",
+    xmin = 1999.5,
+    xmax = 2027,
+    ymin = gennemsnit_F9 - 1,
+    ymax = gennemsnit_F9 + 1,
+    fill = "gold",
+    alpha = 0.35
+  ) +
   
-# UDVIKLINGEN I F9
-
-# Den blå linje viser kvartalsgennemsnittet.
-
-geom_line(
-  color = "steelblue",
-  linewidth = 1.1
-) +
+  # HISTORISK GENNEMSNIT
+  # Den stiplede orange linje viser det gennemsnitlige
+  # niveau for F9 gennem hele perioden.
+  
+  geom_hline(
+    yintercept = gennemsnit_F9,
+    color = "darkorange",
+    linetype = "dashed",
+    linewidth = 0.9
+  ) +
+  
+  # UDVIKLINGEN I F9
+  
+  # Den blå linje viser kvartalsgennemsnittet.
+  
+  geom_line(
+    color = "steelblue",
+    linewidth = 1.1
+  ) +
   
   
   # Punkterne viser de enkelte kvartaler.
@@ -332,54 +332,55 @@ geom_line(
     size = 1.8
   ) +
   
-# X-AKSE
-scale_x_continuous(
-  breaks = seq(
-    2000,
-    2026,
-    2
-  ),
-  limits = c(
-    1999.5,
-    2027
-  )
-) +
+  # X-AKSE
+  scale_x_continuous(
+    breaks = seq(
+      2000,
+      2026,
+      2
+    ),
+    limits = c(
+      1999.5,
+      2027
+    )
+  ) +
   
-# Y-AKSE
-
-# Y-aksen viser F9 som nettotal.
-#
-# Det er vigtigt, at dette ikke kaldes procent,
-# da FORV1-indikatoren er opgjort som nettotal.
-
-scale_y_continuous(
-  breaks = seq(
-    -50,
-    5,
-    5
-  ),
-  limits = c(
-    -50,
-    5
-  )
-) +
+  # Y-AKSE
   
-
-# OVERSKRIFTER OG KILDE
-
-labs(
-  title = "Lav købelyst præger størstedelen af perioden",
-  subtitle = "F9 – gennemsnit pr. kvartal fra 2000 Q1 til seneste hele kvartal i 2026",
-  x = "År",
-  y = "Nettotal",
-  caption = "Kilde: Danmarks Statistik, FORV1, Egne beregninger"
-) +
+  # Y-aksen viser F9 som nettotal.
+  #
+  # Det er vigtigt, at dette ikke kaldes procent,
+  # da FORV1-indikatoren er opgjort som nettotal.
   
-
-# DESIGN
-theme_minimal(
-  base_size = 13
-) +
+  scale_y_continuous(
+    breaks = seq(
+      -50,
+      5,
+      5
+    ),
+    limits = c(
+      -50,
+      5
+    )
+  ) +
+  
+  
+  # OVERSKRIFTER OG KILDE
+  
+  labs(
+    title = "Lav købelyst præger størstedelen af perioden",
+    subtitle = paste0("F9 – kvartalsgennemsnit, 2000K1–2026K3. Stiplet linje: gennemsnit for hele perioden (",
+                      format(round(gennemsnit_F9, 1), decimal.mark = ","), ")"),
+    x = NULL,
+    y = "Nettotal",
+    caption = "Kilde: Danmarks Statistik (FORV1) og egne beregninger"
+  ) +
+  
+  
+  # DESIGN
+  theme_minimal(
+    base_size = 13
+  ) +
   
   theme(
     
@@ -428,3 +429,6 @@ theme_minimal(
     )
   )
 
+# Vis og gem figuren til rapporten (Figur 11)
+figur_11
+ggsave("figur_11_F9.png", figur_11, width = 9, height = 5.5, dpi = 200, bg = "white")

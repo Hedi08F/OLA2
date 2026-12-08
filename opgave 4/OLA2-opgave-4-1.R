@@ -354,7 +354,7 @@ mindst <- FTI_kvartal[
 # GRAF 1 – TYDELIG VISUALISERING MED BLÅ LINJE
 
 
-ggplot(
+figur_10 <- ggplot(
   FTI_kvartal,
   aes(
     x = tid,
@@ -404,10 +404,9 @@ ggplot(
     y = mest$tillid + 1.5,
     label = paste(
       "Mest optimistisk:",
-      mest$aar,
-      "Q", mest$kvartal,
+      paste0(mest$aar, "K", mest$kvartal),
       "\nNettotal:",
-      round(mest$tillid, 1)
+      format(round(mest$tillid, 1), decimal.mark = ",")
     ),
     color = "darkgreen",
     fontface = "bold",
@@ -422,10 +421,9 @@ ggplot(
     y = mindst$tillid - 1,
     label = paste(
       "Mindst optimistisk:",
-      mindst$aar,
-      "Q", mindst$kvartal,
+      paste0(mindst$aar, "K", mindst$kvartal),
       "\nNettotal:",
-      round(mindst$tillid, 1)
+      format(round(mindst$tillid, 1), decimal.mark = ",")
     ),
     color = "red",
     fontface = "bold",
@@ -466,10 +464,10 @@ ggplot(
   # Overskrifter og kilde.
   labs(
     title = "Danskernes forbrugertillid nåede et historisk lavpunkt i 2022",
-    subtitle = "DST's forbrugertillidsindikator – kvartalsgennemsnit fra 1996 til 2026 Q3",
-    x = "Årstal",
+    subtitle = "DST's forbrugertillidsindikator, kvartalsgennemsnit 1996K1–2026K3",
+    x = NULL,
     y = "Nettotal",
-    caption = "Kilde: Danmarks Statistik, FORV1: Forbrugerforventninger (nettotal) efter indikator, Egne beregninger"
+    caption = "Kilde: Danmarks Statistik (FORV1) og egne beregninger"
   ) +
   
   # Design.
@@ -535,3 +533,6 @@ ggplot(
     )
   )
 
+# Vis og gem figuren til rapporten (Figur 10)
+figur_10
+ggsave("figur_10_forbrugertillid.png", figur_10, width = 9, height = 5.5, dpi = 200, bg = "white")

@@ -1,5 +1,14 @@
 # Opgave 3.1 – Modellens forudsigelser
 
+library(dplyr)
+
+# Kør opgave 2.1 og 2.2, hvis modellerne ikke allerede findes.
+if (!exists("model_di_22")) {
+  source("../opgave 2/OLA2_opgave_2_1.R", encoding = "UTF-8", chdir = TRUE)
+  source("../opgave 2/OLA2_opgave_2_2.R", encoding = "UTF-8", chdir = TRUE)
+}
+
+
 # Beregn de estimerede værdier (Ŷ) for hvert kvartal
 # med henholdsvis DI- og DST-modellen.
 
